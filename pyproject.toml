@@ -1,0 +1,42 @@
+[project]
+name = "ai-infra-2"
+version = "0.0.0"
+description = "MoE training/inference operators: permutation, deterministic combine, autograd, vLLM adapter"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.13.0",
+    "vllm==0.31.0",
+    "torchaudio==2.11.0",
+    "torchvision==0.28.0",
+    "torchcodec>=0.14",
+    "numpy",
+    "pytest",
+]
+
+# 驱动 570.172.08 只支持到 CUDA 12.8；PyPI 默认 torch 2.13 / vLLM 0.31
+# 是 CUDA 13 构建（需要 r580+ 驱动），因此统一使用 cu129 变体。
+[[tool.uv.index]]
+name = "pytorch-cu129"
+url = "https://download.pytorch.org/whl/cu129"
+explicit = true
+
+[[tool.uv.index]]
+name = "vllm-cu129"
+url = "https://wheels.vllm.ai/0.31.0/cu129/"
+explicit = true
+
+[[tool.uv.index]]
+name = "tuna"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu129" }
+torchaudio = { index = "pytorch-cu129" }
+torchvision = { index = "pytorch-cu129" }
+torchcodec = { index = "pytorch-cu129" }
+vllm = { index = "vllm-cu129" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,31 @@
+CompileFlags:
+  CompilationDatabase: None
+  Remove:
+    - -W*
+  Add:
+    - -std=c++17
+    - -isystem/usr/include/c++/11
+    - -isystem/usr/include/x86_64-linux-gnu/c++/11
+    - -isystem/usr/include/c++/11/backward
+    - -isystem/usr/include/x86_64-linux-gnu
+    - -isystem/usr/include
+    - -I/home/hejiarui/AI_infra_2/.venv/lib/python3.12/site-packages/torch/include
+    - -I/home/hejiarui/AI_infra_2/.venv/lib/python3.12/site-packages/torch/include/torch/csrc/api/include
+    - -I/home/hejiarui/AI_infra_2/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/include
+    - -I/home/hejiarui/AI_infra_2/.venv/lib/python3.12/site-packages/nvidia/cuda_cccl/include
+---
+If:
+  PathMatch: .*\.(cu|cuh)
+CompileFlags:
+  Add:
+    - -x
+    - cuda
+    - --cuda-path=/home/hejiarui/miniconda3/envs/GCNGRU_GNNSHAP
+    - --cuda-gpu-arch=sm_86
+Diagnostics:
+  UnusedIncludes: None
+  Suppress:
+    - cuda-version-mismatch
+    - unknown-cuda-version
+    - member_function_call_bad_type
+    - ovl_no_viable_member_function_in_call

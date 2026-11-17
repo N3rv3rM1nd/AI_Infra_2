@@ -1,0 +1,57 @@
+{
+  "name": "layout_padded_4t3e2",
+  "kind": "layout_only",
+  "description": "Padded/aligned metadata only. Combine semantics live in hand_case_4t3e2.json. Two block sizes to expose block_to_expert bugs.",
+  "schema_version": 1,
+  "T": 4,
+  "K": 2,
+  "E": 3,
+  "H": 4,
+  "dtype": "float32",
+  "sentinel": "TK",
+  "ordering": "within each expert, rows assigned by ascending slot s = t*K + j (stable)",
+  "expert_ids": [[0, 1], [1, 2], [0, 2], [1, 2]],
+  "cases": [
+    {
+      "B": 4,
+      "counts": [2, 3, 3],
+      "counts_aligned": [4, 4, 4],
+      "offsets": [0, 4, 8, 12],
+      "tk_pad": 12,
+      "sum_pad": 4,
+      "max_num_tokens_padded": 17,
+      "perm": [0, 4, 8, 8, 1, 2, 6, 8, 3, 5, 7, 8],
+      "pos": [[0, 4], [5, 8], [1, 9], [6, 10]],
+      "block_to_expert": [0, 1, 2]
+    },
+    {
+      "B": 2,
+      "counts": [2, 3, 3],
+      "counts_aligned": [2, 4, 4],
+      "offsets": [0, 2, 6, 10],
+      "tk_pad": 10,
+      "sum_pad": 2,
+      "max_num_tokens_padded": 11,
+      "perm": [0, 4, 1, 2, 6, 8, 3, 5, 7, 8],
+      "pos": [[0, 2], [3, 6], [1, 7], [4, 8]],
+      "block_to_expert": [0, 1, 1, 2, 2]
+    }
+  ],
+  "derivations": {
+    "counts": "slot s = t*K+j -> expert_ids[s//K][s%K]; e0={0,4}, e1={1,2,6}, e2={3,5,7}",
+    "counts_aligned": "ceil(counts/B)*B",
+    "offsets": "exclusive scan of counts_aligned, len E+1",
+    "perm": "perm[offsets[e]+rank] = s; unused positions of each segment hold sentinel TK",
+    "pos": "pos[t][j] = offsets[e_tj] + rank; inverse of perm",
+    "block_to_expert": "repeat_interleave(arange(E), counts_aligned//B), len tk_pad/B",
+    "max_num_tokens_padded": "TK + E*(B-1) = allocation upper bound, NOT tk_pad"
+  },
+  "checks": [
+    "sum(counts) == T*K == 8",
+    "tk_pad == sum(counts_aligned) and tk_pad % B == 0",
+    "len(block_to_expert) == tk_pad // B",
+    "sorted(perm[perm < TK]) == arange(TK)",
+    "perm[pos.flatten()] == arange(TK)",
+    "sentinels sit at the tail of each expert segment, not at the tail of the array"
+  ]
+}

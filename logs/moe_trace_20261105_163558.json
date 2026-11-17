@@ -1,0 +1,51 @@
+{
+  "run_id": "20261105_163558",
+  "gpu": 0,
+  "baseline_mib": 569,
+  "loaded_mib": 39501,
+  "request": {
+    "prompt": "The capital of France is",
+    "max_tokens": 16,
+    "ttft_s": 0.06873633991926908,
+    "total_s": 0.14441183488816023,
+    "text": " Paris.\n\nThe capital of the United States is Washington, D.C",
+    "n_text_chunks": 16
+  },
+  "trace_dir": "/data/hejiarui/AI_infra_2/logs/moe_trace/20261105_163558",
+  "trace_files": [
+    "/data/hejiarui/AI_infra_2/logs/moe_trace/20261105_163558/trace_2267569.json",
+    "/data/hejiarui/AI_infra_2/logs/moe_trace/20261105_163558/trace_2267571.json"
+  ],
+  "processes": [
+    {
+      "pid": 2267571,
+      "ppid": 2267569,
+      "counts": {}
+    },
+    {
+      "pid": 2268005,
+      "ppid": 2267571,
+      "counts": {
+        "olmoe.OlmoeMoE.forward": 16,
+        "no_dp_ep.prepare": 12,
+        "triton_moe.TritonExperts.apply": 12,
+        "no_dp_ep.finalize": 12,
+        "topk_noop.apply": 12
+      }
+    }
+  ],
+  "counts": {
+    "olmoe.OlmoeMoE.forward": 16,
+    "no_dp_ep.prepare": 12,
+    "triton_moe.TritonExperts.apply": 12,
+    "no_dp_ep.finalize": 12,
+    "topk_noop.apply": 12
+  },
+  "errors": [],
+  "backend_lines": [
+    "(EngineCore pid=2268005) INFO 11-05 16:36:18 [unquantized.py:364] Using TRITON Unquantized MoE backend out of potential backends: ['FlashInfer TRTLLM', 'FlashInfer CUTLASS', 'TRITON', 'BATCHED_TRITON'].",
+    "(EngineCore pid=2268005) INFO 11-05 16:36:27 [unquantized.py:504] Using MoEPrepareAndFinalizeNoDPEPModular",
+    "(EngineCore pid=2268005) INFO 11-05 16:36:27 [unquantized.py:505] Using TritonExperts MoE backend"
+  ],
+  "path_found": true
+}

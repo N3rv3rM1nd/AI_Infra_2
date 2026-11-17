@@ -1,0 +1,12 @@
+{
+  "pid": 2268005,
+  "ppid": 2267571,
+  "counts": {
+    "olmoe.OlmoeMoE.forward": 16,
+    "no_dp_ep.prepare": 12,
+    "triton_moe.TritonExperts.apply": 12,
+    "no_dp_ep.finalize": 12,
+    "topk_noop.apply": 12
+  },
+  "errors": []
+}

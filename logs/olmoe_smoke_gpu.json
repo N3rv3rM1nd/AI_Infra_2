@@ -1,0 +1,64 @@
+{
+  "request": {
+    "prompt": "The capital of France is",
+    "max_tokens": 16,
+    "ttft_s": 0.1533941279631108,
+    "total_s": 0.4281602939590812,
+    "text": " Paris.\n\nThe capital of the United States is Washington, D.C",
+    "n_text_chunks": 16
+  },
+  "gpu": {
+    "index": 3,
+    "name": "NVIDIA A40",
+    "total_mib": 46068,
+    "used_mib": 14693,
+    "free_mib": 31375,
+    "utilization": 100
+  },
+  "gpu_memory_utilization": 0.59,
+  "baseline_mib": 14693,
+  "loaded_mib": 41793,
+  "peak_mib": 41793,
+  "our_mem": {
+    "3": 27094
+  },
+  "gpus_by_pgid": [
+    3
+  ],
+  "model_info": {
+    "id": "allenai/OLMoE-1B-7B-0924",
+    "object": "model",
+    "created": 1793849012,
+    "owned_by": "vllm",
+    "root": "allenai/OLMoE-1B-7B-0924",
+    "parent": null,
+    "max_model_len": 2048,
+    "permission": [
+      {
+        "id": "modelperm-ad655adc181ec789",
+        "object": "model_permission",
+        "created": 1793849012,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": false,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+      }
+    ]
+  },
+  "pid": 1743460,
+  "pgid": 1743460,
+  "attribution": {
+    "gpu_index": 3,
+    "baseline_mib": 14693,
+    "loaded_mib": 41793,
+    "peak_mib": 41793,
+    "our_proc_mib": 27094,
+    "attributed_load_mib": 27100,
+    "attributed_peak_mib": 27100
+  }
+}
