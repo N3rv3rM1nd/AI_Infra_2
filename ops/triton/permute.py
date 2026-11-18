@@ -23,15 +23,25 @@ def kernel_permute_rows(
     tk_rows_block = tl.program_id(0)
     h_cols_block = tl.program_id(1)
 
+    # 历史bug1: tl.arange曾经写成单参, Triton3.7把单参当start, 报arange missing end.
+    # 错误写法: tl.arange(BLOCK_T) 和 tl.arange(BLOCK_H)
     tk_rows = tk_rows_block * BLOCK_T + tl.arange(0, BLOCK_T)
     h_cols = h_cols_block * BLOCK_H + tl.arange(0, BLOCK_H)
 
+    # 历史bug5: kernel曾经没有tk_pad参数, 用T*K当行上界, 结构上写不到padding行.
+    # 错误写法: mask_tk = tk_rows < T * K
     mask_tk = tk_rows < tk_pad
     mask_h = h_cols < H
 
+    # 历史bug2: perm的mask曾经传了索引张量.
+    # 错误写法: tl.load(perm_ptr + tk_rows, mask=tk_rows, other=-1)
+    # 原因: mask必须是布尔, 传索引值会让每个block的第0行被误判.
     idx_tk = tl.load(perm_ptr + tk_rows, mask=mask_tk, other=-1)
-    idx_tk_safe = tl.maximum(0, idx_tk)  # clamp 掉 -1，避免地址算术跑出范围
+    idx_tk_safe = tl.maximum(0, idx_tk)  # clamp掉-1, 避免地址算术跑出范围
     idx_t = idx_tk_safe // K
+
+    # 历史bug3: valid里曾经写成idx_tk > 0, 漏掉slot0, 也就是每个token的第一条分配.
+    # 错误写法: valid = mask_tk & (idx_tk < T * K) & (idx_tk > 0)
     valid = mask_tk & (idx_tk < T * K) & (idx_tk >= 0)
 
     Xp = tl.load(
@@ -39,6 +49,10 @@ def kernel_permute_rows(
         mask=valid[:, None] & mask_h[None, :],
         other=0.0,
     )
+
+    # 历史bug4: store的mask曾经用valid, padding行永远不写.
+    # 错误写法: mask=valid[:, None] & mask_h[None, :]
+    # 原因: out来自empty, 不写就留垃圾值; padding行要写0, 不是跳过.
     tl.store(
         out_ptr + tk_rows[:, None] * H + h_cols,
         Xp,
@@ -59,6 +73,7 @@ def permute_rows(
         x = x.contiguous()
 
     if not isinstance(perm, torch.Tensor):
+        # 历史bug7: 拼写错误, 曾经写成torch.as_torch, 那个函数不存在.
         perm = torch.as_tensor(perm, dtype=torch.int32, device=x.device)
     else:
         if perm.dtype not in (torch.int32,):
@@ -69,8 +84,13 @@ def permute_rows(
 
     assert perm.dim() == 1, f"perm must be 1D tensor, got {perm.dim()}D"
     T, H = x.shape
+
+    # 历史bug6: tk_pad曾经写成perm.shape, 那是torch.Size不是int.
+    # 错误写法: tk_pad = perm.shape
+    # 后果: torch.empty与triton.cdiv拿到容器的元组, 直接TypeError.
     tk_pad = perm.shape[0]
 
+    # 历史bug8: T等于0时返回形状曾经写成T,H, 应该是tk_pad,H, 输出形状由perm决定.
     if T == 0 or H == 0:
         return torch.empty((tk_pad, H), dtype=x.dtype, device=x.device)
 

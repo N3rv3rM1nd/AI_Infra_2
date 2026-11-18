@@ -9,6 +9,13 @@
 判据：元数据与搬运都是纯拷贝，必须 torch.equal（位级），不是 allclose。
 """
 
+'''
+(ai-infra-2) (base) hejiarui@server25:~/AI_infra_2$ .venv/bin/python -m tests.test_triton_permute_rows
+T=8192 K=8 E=64 B=64 H=2048 torch.bfloat16 | triton   0.7871 ms   692.1 GB/s | torch   1.9785 ms   275.3 GB/s | tk_pad=67456
+T=8192 K=8 E=64 B=64 H=2048 torch.float32 | triton   1.7848 ms   610.4 GB/s | torch   3.8968 ms   279.6 GB/s | tk_pad=67456
+T=64 K=8 E=64 B=64 H=2048 torch.bfloat16 | triton   0.0366 ms   516.0 GB/s | torch   0.0936 ms   201.7 GB/s | tk_pad=4096
+'''
+
 import json
 from pathlib import Path
 
