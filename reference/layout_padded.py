@@ -11,6 +11,31 @@ class layout:
     pos: torch.Tensor
     block_to_expert: torch.Tensor
     tk_pad: torch.Tensor
+    # 之前B只存在于调用方与测试参数里, 数组自己不带这个信息, 没法自校验
+    block_size: int
+
+def _self_check(L: layout, num_experts: int) -> None:
+    """让"数组与B不自洽"当场报错, 而不是等到数值对比时才暴露."""
+    B = L.block_size
+    T, K = L.pos.shape
+    TK = T * K
+    assert B >= 1, f"block_size must be >= 1, got {B}"
+
+    for name in ("counts", "counts_aligned", "offsets", "perm", "pos", "block_to_expert"):
+        t = getattr(L, name)
+        assert t.dtype == torch.int32, f"{name} must be int32, got {t.dtype}"
+
+    assert L.counts.numel() == num_experts, "counts的长度必须等于num_experts"
+    assert int(L.counts.sum()) == TK, "sum(counts)必须等于T乘K"
+    assert bool((L.counts_aligned % B == 0).all()), "counts_aligned必须是B的倍数"
+    assert int(L.counts_aligned.sum()) == int(L.tk_pad), "sum(counts_aligned)必须等于tk_pad"
+
+    assert int(L.offsets[0]) == 0 and int(L.offsets[-1]) == int(L.tk_pad)
+    assert bool((L.offsets[1:] - L.offsets[:-1] == L.counts_aligned).all()), "offsets的差必须等于counts_aligned"
+
+    assert int(L.tk_pad) % B == 0, "tk_pad必须是B的倍数"
+    assert L.perm.numel() == int(L.tk_pad), "perm长度必须等于tk_pad"
+    assert L.block_to_expert.numel() == int(L.tk_pad) // B, "block_to_expert长度必须是tk_pad除以B"
 
 def build_layout(
     expert_ids: torch.Tensor,
@@ -40,7 +65,7 @@ def build_layout(
             pos[t][j] = temp
     block_to_expert = torch.repeat_interleave(torch.arange(num_experts, dtype=torch.int32), counts_aligned // block_size) #语义错误，要求的是block对应的expert索引
     # arange默认int64
-    return layout(
+    out = layout(
         counts=counts,
         counts_aligned=counts_aligned,
         offsets=offsets,
@@ -48,4 +73,7 @@ def build_layout(
         pos=pos,
         block_to_expert=block_to_expert,
         tk_pad=tk_pad,
+        block_size=block_size,
     )
+    _self_check(out, num_experts)
+    return out
