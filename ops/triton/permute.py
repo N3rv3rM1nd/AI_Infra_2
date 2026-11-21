@@ -15,13 +15,15 @@ def kernel_permute_rows(
     x_ptr,
     perm_ptr,
     out_ptr,
-    T, H, K, tk_pad,
+    T, H, K, tk_pad_ptr,   # 为了优化D2H时间导致这里传入的Capacity被截断 导致数据污染没有达到数据稳定性
     BLOCK_T: tl.constexpr,
     BLOCK_H: tl.constexpr,
 ):
-    """input: X[T, H] perm[tk_pad] output: Xp[tk_pad, H]"""
+    """input: X[T, H] perm[tk_pad] output: Xp[tk_pad, H]
+    !!! BLOCK_T means BLOCK_TK !!!"""
     tk_rows_block = tl.program_id(0)
     h_cols_block = tl.program_id(1)
+    tk_pad = tl.load(tk_pad_ptr)
 
     # 历史bug1: tl.arange曾经写成单参, Triton3.7把单参当start, 报arange missing end.
     # 错误写法: tl.arange(BLOCK_T) 和 tl.arange(BLOCK_H)
@@ -30,7 +32,7 @@ def kernel_permute_rows(
 
     # 历史bug5: kernel曾经没有tk_pad参数, 用T*K当行上界, 结构上写不到padding行.
     # 错误写法: mask_tk = tk_rows < T * K
-    mask_tk = tk_rows < tk_pad
+    mask_tk = tk_rows < tk_pad # 优化D2H的时候这里变成了所有上界行都有效
     mask_h = h_cols < H
 
     # 历史bug2: perm的mask曾经传了索引张量.
@@ -47,7 +49,7 @@ def kernel_permute_rows(
     Xp = tl.load(
         x_ptr + idx_t[:, None] * H + h_cols,
         mask=valid[:, None] & mask_h[None, :],
-        other=0.0,
+        other=0.0, # 优化D2H的时候这里没有实现tk_pad以上被正确0初始化，旧的值仍然保留
     )
 
     # 历史bug4: store的mask曾经用valid, padding行永远不写.
@@ -110,8 +112,11 @@ def permute_rows(
         triton.cdiv(tk_pad, block_TK),
         triton.cdiv(H, block_H),
     )
+    # kernel 侧 tk_pad 已改成指针, 这里需要构造单元素张量;
+    # 独立调用路径允许这一次很小的 H2D, 零同步热路径走 pipeline
+    tk_pad_t = torch.tensor([tk_pad], dtype=torch.int32, device=x.device)
     kernel_permute_rows[grid](
         x, perm, out,
-        T, H, K, tk_pad, block_TK, block_H,
+        T, H, K, tk_pad_t, block_TK, block_H,
     )
     return out
