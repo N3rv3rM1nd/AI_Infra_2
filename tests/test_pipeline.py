@@ -32,7 +32,8 @@ DEV = torch.device("cuda")
 FIX = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "layout_padded_4t3e2.json"
 _D = json.loads(FIX.read_text(encoding="utf-8"))
 
-KERNELS = ("kernel_count", "kernel_scan_align_a", "kernel_scan_align_b", "kernel_permute_rows")
+KERNELS = ("kernel_count", "kernel_scan_align_a", "kernel_scan_align_b",
+           "kernel_build_perm", "kernel_permute_rows")
 
 
 def rand_eid(T, K, E, seed=0, skew=False):
@@ -227,7 +228,7 @@ def test_kernel_launch_count():
 
     for k in KERNELS:
         assert any(k in n for n in hits), f"{k}没有被调用"
-    assert len(hits) == 4, f"应为4个kernel, 实际{len(hits)}: {hits}"
+    assert len(hits) == 5, f"应为5个kernel, 实际{len(hits)}: {hits}"
 
     pageable = [n for n in d2h if "Pageable" in n]
     pinned = [n for n in d2h if "Pinned" in n]

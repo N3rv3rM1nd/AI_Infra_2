@@ -4,15 +4,13 @@ expert_ids[T,K] + X[T,H] + B
   -> K1 counts[E]
   -> K2a counts_aligned, offsets, tk_pad
   -> K2b block_to_expert
-  -> K3 Xp[tk_pad, H]
+  -> K4 build_perm  perm/pos
+  -> K3 Xp[capacity, H]
 
-TODO: perm 暂由 reference 在 CPU 上产出并拷到 device, 下一步换成 build_perm kernel.
-
-D2H 现状: 窗口内 2 次.
-  1 次 Pageable, 来自 reference 兜底的 expert_ids.cpu();
-  1 次 Pinned,   来自 tk_pad 回读以确定 grid.
-清零路径: perm 由 build_perm kernel 产出后, 第一次消失;
-           grid 改为上界启动加 device 守卫后, 第二次消失.
+D2H 现状: 窗口内 0 次.
+  上一版有两次: 1 Pageable 来自 reference 兜底的 expert_ids.cpu();
+  1 Pinned 来自 tk_pad 回读定 grid. 两者已在 11-21 消除:
+  perm 改由 build_perm 产出, grid 改按上界启动并用 device 守卫.
 """
 
 
@@ -121,7 +119,9 @@ def organize_tokens(
             E, BLOCK_SIZE=B, BLOCK_E=BLOCK_E,
         )
         kernel_build_perm[grid_k4](
-            expert_ids, offsets, counts_aligned, tk_pad, rank,
+            # cnt 必须传未对齐的 counts: 用 counts_aligned 会让 r<cnt 的保护失效,
+            # rank 没清零时就写进 padding 槽
+            expert_ids, offsets, counts, tk_pad, rank,
             perm, pos, T, K, BLOCK_SIZE=BLOCK_K4 
         )
         kernel_permute_rows[grid_k3](
