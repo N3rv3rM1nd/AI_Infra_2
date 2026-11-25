@@ -1,0 +1,1 @@
+env BENCH=1 ROUNDS=7 ./.venv/bin/python scripts/bench_combine.py --csv logs/snap_ab_1125_2231/samples.csv

@@ -1,0 +1,1 @@
+env BENCH=1 ROUNDS=3 ./.venv/bin/python scripts/bench_combine.py --shape decode --csv logs/snap_decode_1125_2231/samples.csv

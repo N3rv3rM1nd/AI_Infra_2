@@ -575,6 +575,7 @@ ops.moe_sum(x[T,K,H], out[T,H])     # 输入是已加权的槽输出, 只沿 top
 | 卡 | RTX 4090，128 SM，**L2 = 72 MB**，`clocks.max.sm = 3105 MHz` |
 | 驱动 | 580.173.02 |
 | 软件 | torch 2.6.0+cu124，**triton 3.7.1**（与实验机同版本），python 3.12.3 |
+| 环境重建 | `bash scripts/setup_env.sh 3.7.1`（含 apt 锁、轮子架构/大小校验的踩坑处理） |
 | 独占证据 | 跑前 `utilization.gpu = 0%`、`memory.used = 1 MiB`、`SM 210 MHz`（空闲态） |
 | 信封 | `logs/snap_ab_1125_2231/`（commit / status / env / gpu_before|after / cmd / stdout / run） |
 | 原始证据 | `docs/evidence/w4_4090/`（A/B 输出、逐轮样本、两次 ncu、画像 CSV） |
