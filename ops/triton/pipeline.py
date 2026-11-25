@@ -23,8 +23,6 @@ from ops.triton.build_perm import kernel_build_perm
 from ops.triton.count import kernel_count
 from ops.triton.permute import kernel_permute_rows
 from ops.triton.scan_align import kernel_scan_align_a, kernel_scan_align_b, max_blocks
-from reference.layout_padded import build_layout
-
 
 @dataclass
 class GpuLayout:
@@ -33,7 +31,8 @@ class GpuLayout:
     offsets: torch.Tensor         # [E+1] int32
     block_to_expert: torch.Tensor # [块数上界] int32, 前 tk_pad//B 项有效
     tk_pad: torch.Tensor          # [1] int32
-    perm: torch.Tensor            # [tk_pad] int32, 过渡期由 reference 产出
+    perm: torch.Tensor            # [tk_pad] int32
+    pos: torch.Tensor             # [T, K] int32
     block_size: int
 
 
@@ -137,6 +136,7 @@ def organize_tokens(
         block_to_expert=block_to_expert,
         tk_pad=tk_pad,
         perm=perm,
+        pos=pos,
         block_size=B,
     )
     return layout_gpu, Xp

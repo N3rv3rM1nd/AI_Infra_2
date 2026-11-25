@@ -1,16 +1,19 @@
-"""端到端串联测试: K1计数 -> K2对齐scan -> K3按专家重排.
+"""端到端串联测试: K1计数 -> K2对齐scan -> K4建映射 -> K3按专家重排.
 
 约定:
   - 四个metadata与build_layout逐项相等
   - perm 在 [0,TK) 上是双射, 且每段的成员集合与参考一致
+  - pos 与 perm 互逆: perm[pos] == arange(TK)
   - Xp 与 perm 自洽: Xp[p] == X[perm[p] // K]
+  - Xp / perm / block_to_expert 都按 capacity 分配, 前 tk_pad 项有效
   - padding行必须为0
-  - 一次organize_tokens恰好产生4个自定义kernel
-  - D2H按类型精确计数: 1次Pageable来自reference兜底, 1次Pinned来自tk_pad回读
+  - 一次organize_tokens恰好产生5个自定义kernel
+  - D2H 应为0次
 """
 
 # 变更记录(2026-11-21): perm段内顺序不属于契约, 取决于BLOCK_SIZE/grid/线程映射,
 # 判据从"与参考逐元素相等"改为"双射 + 段集合 + Xp与perm自洽".
+# 变更记录(2026-11-25): 补 capacity 断言与 pos/perm 互逆断言; 修过时docstring与死导入.
 
 
 import json
@@ -21,9 +24,8 @@ import torch
 from torch.profiler import ProfilerActivity, profile
 
 from ops.triton.pipeline import GpuLayout, organize_tokens
-from reference.layout_padded import build_layout, layout
-from reference.permute_rows import permute_rows
 from ops.triton.scan_align import max_blocks
+from reference.layout_padded import build_layout
 
 HAS_CUDA = torch.cuda.is_available()
 pytestmark = pytest.mark.skipif(not HAS_CUDA, reason="需要CUDA")
@@ -55,8 +57,12 @@ def check(eid, X, B, E):
     L = build_layout(eid.cpu(), E, B)  # 参考在CPU上算
 
     gl, Xp = organize_tokens(eid, X, B, E)
-    Xp = Xp[:L.tk_pad] # 在check端进行截断
     assert isinstance(gl, GpuLayout)
+
+    # 0. capacity: 必须在截断之前断言, 否则"按真实长度分配"的回归会漏过
+    n_rows_max = max_blocks(T, K, E, B) * B
+    assert Xp.shape[0] == n_rows_max, f"Xp应为capacity {n_rows_max}, 实际 {Xp.shape[0]}"
+    assert gl.perm.numel() == n_rows_max
 
     # 1. metadata
     assert gl.block_size == B
@@ -65,15 +71,22 @@ def check(eid, X, B, E):
     assert torch.equal(gl.offsets.cpu(), L.offsets)
 
     tkp = int(gl.tk_pad.item())
+    assert tkp == int(L.tk_pad)
     pv = gl.perm[:tkp]
     ref = L.perm.to(DEV)
-    assert tkp == int(L.tk_pad)
     nb = tkp // B
     assert torch.equal(gl.block_to_expert[:nb].cpu(), L.block_to_expert)
+    # 尾部是capacity预留, 当前实现用zeros填; 若以后改成empty需删掉这条
     if gl.block_to_expert.numel() > nb:
         assert bool((gl.block_to_expert[nb:] == 0).all())
 
-    # 2. perm 的判据只用与顺序无关的量
+    # 2. pos 与 perm 互逆
+    assert gl.pos.shape == (T, K)
+    assert gl.pos.dtype == torch.int32 and gl.pos.device.type == "cuda"
+    assert torch.equal(pv[gl.pos.reshape(-1).long()],
+                       torch.arange(TK, dtype=torch.int32, device=DEV)), "pos与perm不互逆"
+
+    # 3. perm 的判据只用与顺序无关的量
     assert torch.equal(pv[pv < TK].sort().values,
                        torch.arange(TK, dtype=torch.int32, device=DEV)), "perm不是双射"
     for e in range(E):
@@ -82,13 +95,14 @@ def check(eid, X, B, E):
         assert torch.equal(pv[s:s + n].sort().values, ref[s:s + n].sort().values), \
             f"专家{e}的段内成员与参考不同"
 
-    # 3. 搬运结果与 perm 自洽
+    # 4. 搬运结果与 perm 自洽
+    Xp = Xp[:tkp]  # 在check端截断到真实长度
     assert Xp.shape == (tkp, X.shape[1])
     assert Xp.dtype == X.dtype
     mask = pv < TK
     assert torch.equal(Xp[mask], X[pv[mask] // K]), "Xp与perm不自洽"
 
-    # 4. padding行
+    # 5. padding行
     if bool((~mask).any()):
         assert bool((Xp[~mask] == 0).all()), "padding行不是0"
 
@@ -101,7 +115,7 @@ def test_fixture(B):
     """fixture 对账: 只比较与 B 有关的量, 以及可由数学唯一确定的量.
 
     perm 的段内顺序不可断言, 原因与实测记录见文件头的变更记录;
-    这里只用 check() 里的三类判据(双射/段集合/自洽).
+    这里只用 check() 里的判据(容量/双射/段集合/互逆/自洽).
     """
     eid = torch.tensor(_D["expert_ids"], dtype=torch.long, device=DEV)
     X = rand_x(_D["T"], _D["H"], seed=B)
@@ -128,9 +142,10 @@ def test_decode_shape():
     gl, Xp = check(eid, X, 64, 64)
 
     tkp = int(gl.tk_pad.item())
+    n_rows_max = max_blocks(8, 8, 64, 64) * 64
     assert tkp % 64 == 0
-    assert tkp >= 8 * 8
-    assert Xp.shape[0] == tkp
+    assert n_rows_max >= tkp, "capacity必须覆盖真实长度"
+    assert Xp.shape[0] == tkp  # check里已截断
 
 
 def test_odd_h():
@@ -176,7 +191,7 @@ def test_output_contract():
     eid = rand_eid(64, 2, 8, seed=14)
     gl, Xp = organize_tokens(eid, rand_x(64, 32, seed=15), 4, 8)
 
-    for name in ("counts", "counts_aligned", "offsets", "block_to_expert", "perm"):
+    for name in ("counts", "counts_aligned", "offsets", "block_to_expert", "perm", "pos"):
         t = getattr(gl, name)
         assert t.dtype == torch.int32, f"{name} dtype={t.dtype}"
         assert t.device.type == "cuda", f"{name}不在device上"
@@ -184,8 +199,12 @@ def test_output_contract():
     assert gl.tk_pad.dtype == torch.int32 and gl.tk_pad.numel() == 1
     assert gl.counts.shape == (8,)
     assert gl.offsets.shape == (9,)
-    assert gl.perm.numel() == max_blocks(64, 2, 8, 4) * 4   # 形状是capacity
-    assert int(gl.tk_pad) <= gl.perm.numel()               # 真实长度不超过capacity
+    assert gl.pos.shape == (64, 2)
+
+    n_rows_max = max_blocks(64, 2, 8, 4) * 4
+    assert gl.perm.numel() == n_rows_max, "perm是capacity形状"
+    assert Xp.shape[0] == n_rows_max, "Xp是capacity形状"
+    assert int(gl.tk_pad) <= n_rows_max, "真实长度不超过capacity"
 
 
 # ---------------------------------------------------------------- 5. 接口错误
@@ -232,10 +251,7 @@ def test_kernel_launch_count():
 
     pageable = [n for n in d2h if "Pageable" in n]
     pinned = [n for n in d2h if "Pinned" in n]
-
-    # Pageable 只可能来自 reference 兜底的 expert_ids.cpu(); 现在应为 0
     assert len(pageable) == 0, f"Pageable拷贝应为0次, 实际 {pageable}"
-    # Pinned 只可能来自 tk_pad 回读; 上界 grid 之后应为 0
     assert len(pinned) == 0, f"Pinned回读应为0次, 实际 {pinned}"
 
 
