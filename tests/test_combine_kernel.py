@@ -11,7 +11,7 @@
 import torch
 import pytest
 
-from ops.triton.combine import combine_tokens
+from ops.triton.combine import combine_tokens, combine_tokens_v2
 from reference.combine_det import combine_gather, combine_oracle, combine_scatter
 
 HAS_CUDA = torch.cuda.is_available()
@@ -172,3 +172,37 @@ def test_rounding_sensitive_k(K, out_dtype):
     diff_g = (got.to(torch.float64) - ref.to(torch.float64)).abs()
     assert (diff_g <= bound).all(), (
         f"vs gather 超过cond加权界: max_ratio={(diff_g / bound).max():.2f}, K={K}")
+
+
+# ---------------------------------------------------------------- v2: 预取版
+VARIANTS = {"v1": combine_tokens, "v2": combine_tokens_v2}
+
+
+@pytest.mark.parametrize("K", [2, 3, 8], ids=lambda k: f"K{k}")
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16], ids=lambda d: f"dtype{d}")
+@pytest.mark.parametrize("T,H", [(1, 3), (37, 2047), (256, 128)],
+                         ids=["T1H3", "T37H2047", "T256H128"])
+def test_v2_matches_v1_bitwise(K, dtype, T, H):
+    """v2 只把 pos/a 的加载提前, 累加顺序不变, 必须与 v1 位级相等.
+
+    覆盖: K 非 2 的幂(走 BLOCK_K 的 pad+mask), H 非 2 的幂, T=1 的边界.
+    """
+    Zp, pos, a = make(T, K, H, dtype=dtype, seed=21)
+    v1 = combine_tokens(Zp, pos, a, check_pos=False)
+    v2 = combine_tokens_v2(Zp, pos, a, check_pos=False)
+
+    assert v2.shape == v1.shape, f"shape {v2.shape} != {v1.shape}"
+    assert v2.dtype == v1.dtype, f"dtype {v2.dtype} != {v1.dtype}"
+    assert torch.equal(v2, v1), f"v2 与 v1 不位级相等: K={K} T={T} H={H} {dtype}"
+
+
+@pytest.mark.parametrize("name", ["v1", "v2"], ids=lambda s: s)
+@pytest.mark.parametrize("w", [1, 2, 8], ids=lambda w: f"w{w}")
+def test_num_warps_invariance(name, w):
+    """num_warps 只改线程划分, 两个版本都不应改变位模式."""
+    fn = VARIANTS[name]
+    Zp, pos, a = make(200, 4, 256, dtype=torch.float32, seed=31)
+
+    base = fn(Zp, pos, a, block_t=16, block_h=128, num_warps=4, check_pos=False)
+    cur = fn(Zp, pos, a, block_t=16, block_h=128, num_warps=w, check_pos=False)
+    assert torch.equal(cur, base), f"{name}: num_warps={w} 改变了位模式"
