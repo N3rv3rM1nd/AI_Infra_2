@@ -539,3 +539,26 @@ ops.moe_sum(x[T,K,H], out[T,H])     # 输入是已加权的槽输出, 只沿 top
 - v2 与 v1 **位级相等**，覆盖 `K ∈ {2,3,8}` × `{fp32,bf16}` × `(1,3)/(37,2047)/(256,128)`，含 `smem=0` 的降级路径；
 - `num_warps` 不改变两版的位模式；
 - 确定性来源与 v1 相同：`tl.static_range(K)` 升序 + 单 program 内归约 + float32 累加 + 无原子。
+
+#### 15.9.5 测量入口与口径（2026-11-25 修订）
+
+四条入口，职责分开：
+
+| 脚本 | 用途 | 关键约束 |
+| --- | --- | --- |
+| `scripts/inspect_kernel.py` | 编译期画像 | 不测时间；`a` 必须 fp32，与计时同 dtype |
+| `scripts/bench_combine.py` | A/B 计时 | `QUICK=1` 干跑 / `BENCH=1` 计时；位级不过直接 `exit 1` |
+| `scripts/profile_combine.py` | ncu 单点 | 一进程一配置，打印 `launch_skip` 供 `--launch-skip` 对上 |
+| `scripts/probe_ncu.sh` | 开卡自检 | 末尾输出 `VERDICT: NCU_OK` / `NCU_UNAVAILABLE` |
+
+**dtype 纪律**：三条入口统一 `Zp=bf16`、`a=fp32`、`pos=int32`。`a` 的 dtype 是 `a_ptr` 的 element_ty，属于 specialization 参数，改了就是另一个二进制。曾出现 `bench` 用 bf16 `a`、画像用 fp32 `a`，两边讨论的不是同一个 kernel。15.9.1 的表是 **fp32 `a`** 口径，已用 `inspect_kernel.py` 重出核对：`v1(16,128,8)` = 48 regs / 24 LDG / 8 条 128 位；`v2(16,128,8)` = 58 regs / smem 128 / 10 LDG。
+
+**fp32 权重下 kernel 与 gather 不再位级相等**：实测 `T=8192` 时 `max|kernel-gather| = 3.1e-2`，而 |值|≈3 处 bf16 的 1 ulp 正是 0.031，所以这是 FMA 少一次舍入造成的 ulp 级差，不是 bug。结论：**"v1 与 gather 位级相等"只在 bf16 权重口径下成立，不能当通用判据**；通用判据只有 **v2 与 v1 位级相等**（同 dtype、同配置、同 `num_warps`）。
+
+**分位数**：`IQR = Q3 − Q1`，线性插值。此前脚本用 `max − min` 却标 `IQR`，已改。
+
+**标尺定位**：同窗口的顺序 copy，只做异常检测与口径对照，**不作天花板、不用于证明达标**。理由：copy 与 gather 的读写比不同、缓存行为不同、争用敏感度也不同。正式结论必须报：绝对延迟、离散度、配对加速比、逻辑带宽（注明字节口径）、环境（卡型/时钟/独占证据）。
+
+**ncu 与 bench 不可混用**：ncu 默认锁频，且 replay 之间清缓存；`do_bench` 是 warmup 10 + rep 100 连跑、**不 flush L2**。所以 ncu 的数字只用于归因（比例、命中率、停顿分解），不引用其绝对时长。
+
+**实验室机器探测结果（2026-11-25）**：`RmProfilingAdminOnly:1`、非 root、未装 `ncu` → `VERDICT: NCU_UNAVAILABLE`。因此 profile 只能在给 root 的机器上做，租卡时要先确认能否 `sudo`。

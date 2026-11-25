@@ -196,6 +196,30 @@ def test_v2_matches_v1_bitwise(K, dtype, T, H):
     assert torch.equal(v2, v1), f"v2 与 v1 不位级相等: K={K} T={T} H={H} {dtype}"
 
 
+@pytest.mark.parametrize("K", [2, 3, 8], ids=lambda k: f"K{k}")
+@pytest.mark.parametrize("out_dtype", [torch.bfloat16, torch.float16],
+                         ids=lambda d: f"out{d}")
+@pytest.mark.parametrize("T,H", [(1, 3), (37, 2047), (256, 128)],
+                         ids=["T1H3", "T37H2047", "T256H128"])
+def test_v2_matches_v1_mixed_dtype(K, out_dtype, T, H):
+    """真实配置: 专家输出 bf16/fp16, 路由权重 fp32.
+
+    make() 把 a 和 Zp 绑成同一 dtype, 所以上面那条位级测试覆盖不到混合 dtype;
+    而 a 的 dtype 会改变 a_ptr 的 element_ty, 是重新编译的 specialization.
+    """
+    Zp, pos, a = make(T, K, H, dtype=torch.float32, seed=41)
+    Zp = Zp.to(out_dtype)
+    assert a.dtype == torch.float32, f"a 应为 fp32, 实际 {a.dtype}"
+
+    v1 = combine_tokens(Zp, pos, a, check_pos=False)
+    v2 = combine_tokens_v2(Zp, pos, a, check_pos=False)
+
+    assert v1.dtype == out_dtype and v2.dtype == out_dtype
+    assert torch.equal(v2, v1), (
+        f"混合 dtype 下 v2 与 v1 不位级相等: K={K} out={out_dtype} "
+        f"T={T} H={H} max_diff={(v2.float() - v1.float()).abs().max().item():.3e}")
+
+
 @pytest.mark.parametrize("name", ["v1", "v2"], ids=lambda s: s)
 @pytest.mark.parametrize("w", [1, 2, 8], ids=lambda w: f"w{w}")
 def test_num_warps_invariance(name, w):

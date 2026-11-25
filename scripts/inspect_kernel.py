@@ -139,6 +139,10 @@ def main():
     T, K, H = args.T, args.K, args.H
     Zp, pos, a, Y, n_rows = make_data(T, K, H)
     block_k = triton.next_power_of_2(K)
+    # a 的 dtype 是 kernel 的 specialization 参数, 与 bench/profile 必须一致,
+    # 否则画像表对应的不是被计时的那个二进制.
+    assert a.dtype == torch.float32, f"a 应为 fp32(对齐 vLLM router), 实际 {a.dtype}"
+    print(f"dtypes: Zp={Zp.dtype} a={a.dtype} pos={pos.dtype}")
 
     rows = []
     hdr = (f"{'var':>4} {'bt':>3} {'bh':>4} {'w':>2} {'regs':>5} {'spill':>5} "
