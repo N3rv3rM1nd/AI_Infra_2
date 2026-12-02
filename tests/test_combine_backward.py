@@ -223,3 +223,120 @@ def test_kernel_no_atomic():
 
     kb = _kb()
     assert "atomic" not in inspect.getsource(kb), "backward kernel 不允许原子累加"
+
+def test_kernel_need_dzp_false_returns_none(monkeypatch):
+    """need_dzp=False: 返回 None, 且不分配 [tk_pad, H] 的 dZp 缓冲."""
+    kb = _kb()
+    Zp, pos, a, dY = make(64, 8, 256, dtype=torch.bfloat16, seed=41)
+
+    dzp_allocs = []
+    real_zeros, real_empty = torch.zeros, torch.empty
+
+    def spy_zeros(*args, **kwargs):
+        out = real_zeros(*args, **kwargs)
+        if tuple(out.shape) == tuple(Zp.shape):
+            dzp_allocs.append("zeros")
+        return out
+
+    def spy_empty(*args, **kwargs):
+        out = real_empty(*args, **kwargs)
+        if tuple(out.shape) == tuple(Zp.shape):
+            dzp_allocs.append("empty")
+        return out
+
+    monkeypatch.setattr(torch, "zeros", spy_zeros)
+    monkeypatch.setattr(torch, "empty", spy_empty)
+
+    dZp, da = kb.combine_backward(Zp, pos, a, dY, need_dzp=False)
+
+    assert dZp is None, "need_dzp=False 时 dZp 必须为 None"
+    assert not dzp_allocs, f"need_dzp=False 时不应分配 dZp 缓冲: {dzp_allocs}"
+
+    _, da_r = combine_backward_autograd(Zp, pos, a, dY)
+    b_da, _ = grad_bounds(Zp, pos, a, dY, da, dY)
+    e = (da.to(torch.float64) - da_r.to(torch.float64)).abs()
+    assert (e <= b_da).all(), f"关掉 dZp 不该影响 da, max_ratio={_max_ratio(e, b_da):.3f}"
+
+
+@pytest.mark.parametrize("need_dzp,need_da", [(True, True), (True, False), (False, True)],
+                         ids=["dzp+da", "onlyDzp", "onlyDa"])
+def test_kernel_switches_bitwise_consistent(need_dzp, need_da):
+    """开关只决定"算不算", 不得改变已算出的那部分位模式."""
+    kb = _kb()
+    Zp, pos, a, dY = make(64, 8, 256, dtype=torch.bfloat16, seed=43)
+    d_ref, da_ref = kb.combine_backward(Zp, pos, a, dY, need_dzp=True, need_da=True)
+    d, da = kb.combine_backward(Zp, pos, a, dY, need_dzp=need_dzp, need_da=need_da)
+
+    if need_dzp:
+        assert torch.equal(d, d_ref), "开关改变了 dZp 的位模式"
+    else:
+        assert d is None
+    if need_da:
+        assert torch.equal(da, da_ref), "开关改变了 da 的位模式"
+    else:
+        assert da is None
+
+
+def test_kernel_both_false_raises():
+    """两个开关都关 = 调用方 bug, 必须显式拒绝."""
+    kb = _kb()
+    Zp, pos, a, dY = make(16, 4, 64, dtype=torch.bfloat16, seed=45)
+    with pytest.raises(ValueError):
+        kb.combine_backward(Zp, pos, a, dY, need_dzp=False, need_da=False)
+
+
+def test_kernel_need_da_false_empty_zp_tk_pad_contract():
+    """need_da=False 且传 1D empty(0) 占位 Zp 时: 漏传 tk_pad 必须报错; 显式传 tk_pad 须与全量位级相等."""
+    kb = _kb()
+    Zp, pos, a, dY = make(32, 4, 128, dtype=torch.bfloat16, seed=47)
+    empty_zp = torch.empty(0, dtype=Zp.dtype, device=Zp.device)
+
+    with pytest.raises(ValueError):
+        kb.combine_backward(empty_zp, pos, a, dY, need_da=False)
+
+    d_ref, _ = kb.combine_backward(Zp, pos, a, dY, need_da=True, need_dzp=True)
+    d_only, da = kb.combine_backward(
+        empty_zp, pos, a, dY, tk_pad=Zp.shape[0], need_da=False, need_dzp=True
+    )
+    assert da is None
+    assert d_only.shape == Zp.shape and d_only.dtype == Zp.dtype
+    assert torch.equal(d_only, d_ref), "空占位 Zp + 显式 tk_pad 的 dZp 应与全量位级相等"
+
+
+def test_kernel_untouched_rows_stay_zero():
+    """kernel 在存在 padding 行且 full_cover=False 时, 未被 pos 引用的行必须保持 0."""
+    kb = _kb()
+    T, K, H = 16, 4, 64
+    tk_pad = T * K + 19
+    g = torch.Generator().manual_seed(49)
+    Zp = torch.randn(tk_pad, H, generator=g).to(DEV).to(torch.bfloat16)
+    used = torch.randperm(tk_pad, generator=g)[: T * K]
+    pos = used.reshape(T, K).to(DEV).to(torch.int32)
+    a = torch.randn(T, K, generator=g).to(DEV).to(torch.float32)
+    dY = torch.randn(T, H, generator=g).to(DEV).to(torch.bfloat16)
+
+    dZp, _ = kb.combine_backward(Zp, pos, a, dY, full_cover=False)
+    mask = torch.ones(tk_pad, dtype=torch.bool, device=DEV)
+    mask[used.to(DEV).long()] = False
+    assert (dZp[mask] == 0).all(), "kernel 未被引用的 padding 行存在脏值"
+
+
+def test_kernel_empty_tokens():
+    """T=0 边界: need_da=True/False 都应返回正确形状与 dtype 的全零张量."""
+    kb = _kb()
+    K, H, tk_pad = 4, 64, 16
+    Zp = torch.randn(tk_pad, H, device=DEV, dtype=torch.bfloat16)
+    pos = torch.empty((0, K), device=DEV, dtype=torch.int32)
+    a = torch.empty((0, K), device=DEV, dtype=torch.float32)
+    dY = torch.empty((0, H), device=DEV, dtype=torch.bfloat16)
+
+    dZp, da = kb.combine_backward(Zp, pos, a, dY, need_da=True, need_dzp=True)
+    assert dZp.shape == (tk_pad, H) and dZp.dtype == torch.bfloat16 and (dZp == 0).all()
+    assert da.shape == (0, K) and da.dtype == torch.float32
+
+    empty_zp = torch.empty(0, device=DEV, dtype=torch.bfloat16)
+    dZp2, da2 = kb.combine_backward(
+        empty_zp, pos, a, dY, tk_pad=tk_pad, need_da=False, need_dzp=True
+    )
+    assert da2 is None
+    assert dZp2.shape == (tk_pad, H) and dZp2.dtype == torch.bfloat16 and (dZp2 == 0).all()
