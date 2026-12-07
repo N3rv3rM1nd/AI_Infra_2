@@ -28,7 +28,8 @@ class PermuteFunction(torch.autograd.Function):
     def backward(ctx, dXp):
         if not ctx.needs_input_grad[0]:
             return (None, None, None, None)
-        assert dXp.dtype == ctx.x_dtype
+        # assert dXp.dtype == ctx.x_dtype
+        assert dXp.is_floating_point()
         pos, = ctx.saved_tensors # 元组需要解包
         pos, dXp = pos.contiguous(), dXp.contiguous()
         dx = permute_backward(dXp, pos)

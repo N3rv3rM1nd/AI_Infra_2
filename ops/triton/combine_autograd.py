@@ -12,7 +12,7 @@ class CombineFunction(torch.autograd.Function):
     @staticmethod
     def forward(Zp: torch.Tensor, pos: torch.Tensor, a: torch.Tensor):
         assert pos.requires_grad is False, "pos不能求导梯度"
-        Y = combine_tokens_v2(Zp, pos, a)
+        Y = combine_tokens_v2(Zp, pos, a, check_pos=False) # 关闭每层导致D2H检查
         return Y
     
     @staticmethod
@@ -32,7 +32,8 @@ class CombineFunction(torch.autograd.Function):
     @torch.autograd.function.once_differentiable 
     # 接受函数并包上禁止二阶导 此处只有一阶导算子 二阶导必须报错
     def backward(ctx, dY):
-        assert dY.dtype == ctx.zp_dtype
+        # assert dY.dtype == ctx.zp_dtype 这里上游传回来的dY可能是fp32 混合精度训练可能会报错
+        assert dY.is_floating_point() # 保留dY的精度 算子中用fp32进行计算
         need_da, need_dzp = ctx.needs_input_grad[2], ctx.needs_input_grad[0]
         if not (need_da or need_dzp):
             return (None, None, None) # 内存拷贝也有成本需要更提前
