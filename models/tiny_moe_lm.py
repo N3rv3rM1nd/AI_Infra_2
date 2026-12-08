@@ -111,8 +111,8 @@ class TinyMoELM(nn.Module):
         loss = None
 
         if target is not None:
-            loss_ce = F.cross_entropy(output.view(-1, output.size(-1)).float(), 
-                                      target.view(-1), ignore_index=-100)
+            loss_ce = F.cross_entropy(output.reshape(-1, output.size(-1)).float(), 
+                                      target.reshape(-1), ignore_index=-100)
             
             loss = self.aux_alpha * aux_total_loss + loss_ce
         return output, loss, aux_total_loss, stats_ls
