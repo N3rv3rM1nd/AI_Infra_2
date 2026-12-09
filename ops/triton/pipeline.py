@@ -35,37 +35,27 @@ class GpuLayout:
     pos: torch.Tensor             # [T, K] int32
     block_size: int
 
-
-def organize_tokens(
+def build_gpu_layout(
     expert_ids: torch.Tensor,
-    X: torch.Tensor,
     B: int,
     E: int,
-) -> tuple[GpuLayout, torch.Tensor]:
-    """expert_ids[T,K] + X[T,H] + B -> GpuLayout 与 Xp[capacity, H]. Xp前tk_pad有效"""
-    # 入口只做接口级检查, 数值正确性交给测试
-    assert isinstance(expert_ids, torch.Tensor) and isinstance(X, torch.Tensor)
+) -> GpuLayout:
+    """优化避免Xp的浪费 保留下面函数用作kernel检验"""
+    assert isinstance(expert_ids, torch.Tensor)
     assert expert_ids.device.type == "cuda", "expert_ids必须已在GPU上"
-    assert X.device.type == "cuda", "X必须已在GPU上"
-    assert expert_ids.device == X.device, "expert_ids与X必须在同一张卡"
-    assert expert_ids.dim() == 2 and X.dim() == 2
-    assert expert_ids.shape[0] == X.shape[0]
-    assert X.is_floating_point(), f"X必须是浮点, got {X.dtype}"
+    assert expert_ids.dim() == 2
     assert E >= 1 and B >= 1
     T, K = expert_ids.shape
     assert K <= E, f"K={K}不能大于E={E}"
     assert T > 0 and K > 0
 
-    if not X.is_contiguous():
-        X = X.contiguous()
     if not expert_ids.is_contiguous():
         expert_ids = expert_ids.contiguous()
     if expert_ids.dtype != torch.int32:
         expert_ids = expert_ids.to(torch.int32)
 
-    H = X.shape[1]
     TK = T * K
-    dev = X.device
+    dev = expert_ids.device
 
     BLOCK_E = triton.next_power_of_2(E)
     assert BLOCK_E <= 1024, "BLOCK_E超过单block线程上限"
@@ -91,18 +81,11 @@ def organize_tokens(
     perm = torch.full((n_rows_max, ), T * K, dtype=torch.int32, device=dev)
     rank = torch.zeros((E, ), dtype=torch.int32, device=dev)
     pos = torch.empty((T, K), dtype=torch.int32, device=dev)
-    Xp = torch.zeros((n_rows_max, H), dtype=X.dtype, device=dev)
 
     # perm 暂由 reference 产出: 先在CPU上算, 只做一次H2D
     # 注意必须在CPU上构造, 在GPU上会退化成每个slot一次隐式同步
     # L_ref = build_layout(expert_ids.cpu(), E, B)
     # perm = L_ref.perm.to(device=dev, dtype=torch.int32)
-
-    BLOCK_H = min(32, triton.next_power_of_2(H))
-    BLOCK_T = 1
-    while BLOCK_T < 16 and BLOCK_T * BLOCK_H < 1024:
-        BLOCK_T *= 2
-    grid_k3 = (triton.cdiv(n_rows_max, BLOCK_T), triton.cdiv(H, BLOCK_H))
 
     with torch.cuda.device(dev):
         kernel_count[grid_k1](
@@ -123,11 +106,6 @@ def organize_tokens(
             expert_ids, offsets, counts, tk_pad, rank,
             perm, pos, T, K, BLOCK_SIZE=BLOCK_K4 
         )
-        kernel_permute_rows[grid_k3](
-            X, perm, Xp, T, H, K,
-            tk_pad, BLOCK_T=BLOCK_T, BLOCK_H=BLOCK_H, 
-            # 这里传入不应该用上界，仍然传入tk_pad指针，不会造成D2H
-        )
 
     layout_gpu = GpuLayout(
         counts=counts,
@@ -139,4 +117,43 @@ def organize_tokens(
         pos=pos,
         block_size=B,
     )
+    return layout_gpu
+
+def organize_tokens(
+    expert_ids: torch.Tensor,
+    X: torch.Tensor,
+    B: int,
+    E: int,
+) -> tuple[GpuLayout, torch.Tensor]:
+    """expert_ids[T,K] + X[T,H] + B -> GpuLayout 与 Xp[capacity, H]. Xp前tk_pad有效"""
+    assert isinstance(expert_ids, torch.Tensor) and isinstance(X, torch.Tensor)
+    assert X.device.type == "cuda", "X必须已在GPU上"
+    assert expert_ids.device == X.device, "expert_ids与X必须在同一张卡"
+    assert X.dim() == 2 and expert_ids.dim() == 2
+    assert expert_ids.shape[0] == X.shape[0]
+    assert X.is_floating_point(), f"X必须是浮点, got {X.dtype}"
+
+    layout_gpu = build_gpu_layout(expert_ids, B, E)
+
+    if not X.is_contiguous():
+        X = X.contiguous()
+
+    T, K = expert_ids.shape
+    H = X.shape[1]
+    dev = X.device
+    n_rows_max = layout_gpu.perm.shape[0]
+    Xp = torch.zeros((n_rows_max, H), dtype=X.dtype, device=dev)
+
+    BLOCK_H = min(32, triton.next_power_of_2(H))
+    BLOCK_T = 1
+    while BLOCK_T < 16 and BLOCK_T * BLOCK_H < 1024:
+        BLOCK_T *= 2
+    grid_k3 = (triton.cdiv(n_rows_max, BLOCK_T), triton.cdiv(H, BLOCK_H))
+
+    with torch.cuda.device(dev):
+        kernel_permute_rows[grid_k3](
+            X, layout_gpu.perm, Xp, T, H, K,
+            layout_gpu.tk_pad, BLOCK_T=BLOCK_T, BLOCK_H=BLOCK_H,
+        )
+
     return layout_gpu, Xp

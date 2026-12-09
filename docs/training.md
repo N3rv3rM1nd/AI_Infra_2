@@ -92,8 +92,37 @@ CUDA_VISIBLE_DEVICES=2 PYTHONPATH=. .venv/bin/python scripts/train_tiny_moe.py -
 
 ---
 
-## 6. T4｜大 Token 数（`T = 2048 / 4096 / 8192`）剖析与实现调整（待补）
+## 6. T4｜大 Token 数剖析与实现调整（2026-12-09 基线实测已完成）
 
-- 待写 `scripts/bench_train_step.py`：测 `mem_static / mem_after_fwd / mem_peak` 与 5 段耗时拆分；
-- 依据实测挑 1 个头号瓶颈（如 `layout.offsets` `2E` 次同步 + `torch.cat` 拷贝，或专家选择性 `checkpoint`）完成实现调整，并在独占窗口补齐改动前后延迟与吞吐 A/B 对照落账。
+### 6.1 基线配置与显存/延迟实测（`scripts/bench_train_step.py --amp`）
+
+- **配置**：`params=26.56M`（`L=4, H=256, I=512, n_heads=4, E=16, K=4, S=256, block_size=16, amp=True`），硬件：共享 A40 GPU 2（空余 2050 MiB）。
+- **口径**：`static / act_meas / peak` 与 profiler 结构计数（`cuda_kernels / d2h_copies / memsets`）**与机器负载无关，可直接入档**；`med_ms / tok/s` 来自共享卡（IQR 21%–36%），标 **`[非正式]`**，正式 A/B 延迟待独占窗口补测。
+
+| `T` | `static` | `act_meas` | `act_pred`（仅 MoE 理论） | `peak` | `med_ms`（非正式） | `Q1–Q3`（非正式） | `IQR%` | `tok/s`（非正式） |
+| ---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: | ---: |
+| 512 | 320.2M | 109.6M | 34.0M | 523.4M | 136.09 | 117.28–145.83 | 21.0% | 3,762 |
+| 2048 | 320.3M | 281.4M | 130.0M | 615.0M | 131.80 | 112.94–159.98 | 35.7% | 15,538 |
+| 4096 | 320.3M | 517.3M | 258.0M | 863.9M | 183.90 | 149.47–204.01 | 29.7% | 22,273 |
+
+- **显存账本验证**：`static = 320.3 MB` 命中手算 `12 × 26.56M = 318.7 MB`（误差 `< 0.5%`）；`T=4096` 峰值仅 `863.9 MB`，显存未撞墙。
+
+### 6.2 `@ T=4096` Profiler 结构硬指标与瓶颈定位
+
+- **结构计数**：`cuda_kernels = 2920`、`d2h_copies = 4`、`memsets = 177`
+- **CPU vs GPU 失衡**：`Self CPU time total = 321.240 ms` vs `Self CUDA time total = 127.555 ms`（CPU 发射与同步耗时为 GPU 计算的 **2.5×**，处于明显的 **CPU Launch / Sync Bound**）
+- **Top 热点归因**：
+  1. `aten::mm` 调用 **614 次**（其中 `4 层 × 16 专家 × 3 线性层 × 3 (fwd+dX+dW) = 576` 次，占 94%），是 `2920` 次 kernel launch 的最大来源；
+  2. `aten::copy_` 调用 **780 次**、占整步 CPU 总耗时 **38.92%（125.036 ms）**，主要来自 `TritonMoELayer` 中 `for e in range(E)` 循环直接索引 GPU 张量 `layout.offsets[e]` 引发标量同步、`192` 个独立小专家权重逐个 BF16 cast、以及 `torch.cat` 整块拷贝 `Zp`；
+  3. `organize_tokens` 内部预先分配清零并执行了一遍被丢弃的 `Xp` + `kernel_permute_rows`，随后 `PermuteFunction` 又重跑第二遍（推高 `memsets=177` 与中间显存）。
+
+### 6.3 阶段一实测：拆 `build_gpu_layout` + `w_gate_up` 3D 融合 + `torch._grouped_mm`（SM86 静默退化发现）
+
+- **代码改动**：`ops/triton/pipeline.py` 拆出纯元数据 `build_gpu_layout`；`adapters/moe_train_layer.py` 新增 `GroupedExpertsMLP`（融合 `w_gate_up [E, H, 2I]` + `w_down [E, I, H]`）并在 `TritonMoELayer` / `TinyMoEConfig` 透传 `use_grouped_mm`。5 组前反向与空专家对账全绿（FP32 误差 `3.35e-8 ~ 1.01e-6`，AMP-BF16 前向与 slice 版 `0.00e+00` 位级一致，空专家梯度严格 `0.0`）。
+- **A40 GPU 0（SM86）`@ T=4096, amp=True` 结构对比**：
+  - 正向收益：`cuda_kernels` `2920 → 956`（**-67.3%**）、`memsets` `177 → 70`（**-60.5%**）、`aten::copy_` `780 → 120`（**-84.6%**）、`act_meas` `517.3M → 476.4M`（**-40.9M**）、`peak` `863.9M → 812.7M`（**-51.2M**）；`T=8192` 峰值 `1250.1M`。
+  - **关键底层发现（Profiler 现场捕获）**：`d2h_copies` 反常从 `4` 升至 **`24`**（恰好 `4层 × 2个_grouped_mm × 3(fwd+dX+dW)`），`aten::mm` 仍有 **`422`** 次（`24×16 + 38`），`Self CPU` 因阻塞 D2H 飙至 `701ms`。独立单算子探针证实：**PyTorch 2.13 的原生 CUTLASS `torch._grouped_mm` 仅支持 SM90+，在 SM86（A40）/ SM89（4090）上无论行主序/列主序/BF16/FP32 均会静默退化为 C++ 内部 `offs.cpu()`（每次前反向触发 1 次 D2H）+ 循环 16 次 `aten::mm`**。
+- **下一步两级推进路线**：
+  1. **方案 1（SM 架构感知分发，10 分钟保底）**：SM90+ 走 `torch._grouped_mm`；SM8x 绕开 24 次 D2H 静默退化，保留 3D `w_gate_up / w_down` 与每层仅 1 次 `offs_cpu`（总 D2H `24 → 4`）。
+  2. **方案 2（手写 Triton Grouped GEMM，Compute-bound 进阶）**：利用 W3 已算出的 `GpuLayout.block_to_expert` 与 `offsets`，手写前向/dX 复用的 `kernel_grouped_gemm_fwd` + 无原子确定性 `kernel_grouped_gemm_dw`，在 SM86/SM89 上实现真·零 D2H（`d2h_copies=0`）与零专家碎片 `aten::mm`（`614 → 38`），最后在独占 4090 窗口做 A（Baseline）vs B（方案 1）vs C（方案 2）三档正式对照。
 
