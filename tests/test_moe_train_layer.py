@@ -249,3 +249,81 @@ def test_triton_with_attention_mask_and_empty_expert():
     assert torch.equal(st_t.counts, st_r.counts)
     _assert_close_scaled(aux_t, aux_r, 1e-5, "aux_loss(masked)")
     _assert_close_scaled(x_t.grad, x_r.grad, 1e-5, "dX(masked)")
+@pytest.mark.parametrize("backend", ["triton", "torch"])
+@pytest.mark.parametrize("use_amp", [False, True])
+def test_triton_grouped_mm_vs_ref_fp32_and_amp(backend, use_amp):
+    """W6 T4: TritonMoELayer(use_grouped_mm=True) 双后端(triton/torch)在 FP32 与 AMP-BF16 下与 RefMoELayer 对账"""
+    _need_cuda()
+    B, S, H, I, E, K = 2, 16, 64, 128, 8, 2
+    torch.manual_seed(601)
+    ref = RefMoELayer(E, H, I, K, norm_topk_prob=False, dtype=torch.float32, device=DEV)
+    tri = TritonMoELayer(
+        E, H, I, K, norm_topk_prob=False, dtype=torch.float32, device=DEV,
+        block_size=16, use_grouped_mm=True, grouped_mm_backend=backend,
+    )
+    tri.load_from_ref(ref)
+    assert tri.gate.weight is not ref.MoE.gate.weight, "load_from_ref 不应共享 Parameter"
+
+    g = torch.Generator().manual_seed(602)
+    x0 = torch.randn(B, S, H, generator=g).to(DEV, dtype=torch.float32)
+    dY = torch.randn(B, S, H, generator=g).to(DEV, dtype=torch.float32)
+
+    x_t = x0.clone().detach().requires_grad_(True)
+    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+        y_t, aux_t, st_t = tri(x_t)
+        loss_t = (y_t.float() * dY).sum() + 0.1 * aux_t
+    assert aux_t.dtype == torch.float32
+    loss_t.backward()
+
+    x_r = x0.clone().detach().requires_grad_(True)
+    y_r, aux_r, st_r = ref(x_r)
+    ((y_r * dY).sum() + 0.1 * aux_r).backward()
+
+    tol = 3e-2 if use_amp else 1e-5
+    assert torch.equal(st_t.counts, st_r.counts)
+    _assert_close_scaled(y_t, y_r, tol, f"y({backend}, amp={use_amp})")
+    _assert_close_scaled(aux_t, aux_r, tol, f"aux({backend}, amp={use_amp})")
+    _assert_close_scaled(x_t.grad, x_r.grad, tol, f"dX({backend}, amp={use_amp})")
+    _assert_close_scaled(tri.gate.weight.grad, ref.MoE.gate.weight.grad, tol, f"dgate({backend}, amp={use_amp})")
+
+    for e in range(E):
+        exp_r = ref.MoE.experts.experts[e]
+        g_ref = torch.zeros_like(exp_r.gate.weight.T) if exp_r.gate.weight.grad is None else exp_r.gate.weight.grad.T
+        u_ref = torch.zeros_like(exp_r.up.weight.T) if exp_r.up.weight.grad is None else exp_r.up.weight.grad.T
+        d_ref = torch.zeros_like(exp_r.experts_mlp_2.weight.T) if exp_r.experts_mlp_2.weight.grad is None else exp_r.experts_mlp_2.weight.grad.T
+        _assert_close_scaled(tri.experts.w_gate_up.grad[e, :, :I], g_ref, tol, f"dw_gate[{e}]")
+        _assert_close_scaled(tri.experts.w_gate_up.grad[e, :, I:], u_ref, tol, f"dw_up[{e}]")
+        _assert_close_scaled(tri.experts.w_down.grad[e], d_ref, tol, f"dw_down[{e}]")
+
+
+@pytest.mark.parametrize("backend", ["triton", "torch"])
+def test_triton_grouped_mm_empty_expert_zero_grad(backend):
+    """W6 T4: 空专家在 use_grouped_mm=True 下权重梯度严格为 0 且全链路无 NaN"""
+    _need_cuda()
+    B, S, H, I, E, K = 2, 16, 64, 128, 8, 2
+    torch.manual_seed(701)
+    ref = RefMoELayer(E, H, I, K, norm_topk_prob=True, dtype=torch.float32, device=DEV)
+    tri = TritonMoELayer(
+        E, H, I, K, norm_topk_prob=True, dtype=torch.float32, device=DEV,
+        block_size=16, use_grouped_mm=True, grouped_mm_backend=backend,
+    )
+    g = torch.Generator().manual_seed(702)
+    x0 = torch.randn(B, S, H, generator=g).to(DEV, dtype=torch.float32)
+    dY = torch.randn(B, S, H, generator=g).to(DEV, dtype=torch.float32)
+    with torch.no_grad():
+        x0[..., 0] = 1.0
+        ref.MoE.gate.weight[0].zero_()
+        ref.MoE.gate.weight[0, 0] = -100.0
+    tri.load_from_ref(ref)
+
+    x_t = x0.clone().detach().requires_grad_(True)
+    with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+        y_t, aux_t, st_t = tri(x_t)
+        loss_t = (y_t.float() * dY).sum() + 0.01 * aux_t
+    loss_t.backward()
+
+    assert st_t.counts[0].item() == 0.0
+    assert y_t.isfinite().all() and x_t.grad.isfinite().all()
+    assert tri.experts.w_gate_up.grad.isfinite().all() and tri.experts.w_down.grad.isfinite().all()
+    assert tri.experts.w_gate_up.grad[0].abs().max().item() == 0.0
+    assert tri.experts.w_down.grad[0].abs().max().item() == 0.0

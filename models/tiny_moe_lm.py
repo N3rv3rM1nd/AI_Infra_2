@@ -27,6 +27,7 @@ class TinyMoEConfig:
     device: torch.device | None = None
 
     use_grouped_mm: bool = False # _grouped_mm 加速
+    grouped_mm_backend: str = "triton"
 
 class AttentionBlock(nn.Module):
     def __init__(self, hidden_size: int, max_seq_len: int, 
@@ -64,7 +65,8 @@ class TinyMoEBlock(nn.Module):
         self.MoELayer = (TritonMoELayer(config.num_experts, config.hidden_size, 
                                         config.intermediate_size, config.top_k,
                                         config.norm_topk_prob, config.dtype, config.device,
-                                        config.block_size, use_grouped_mm=config.use_grouped_mm) 
+                                        config.block_size, use_grouped_mm=config.use_grouped_mm,
+                                        grouped_mm_backend=config.grouped_mm_backend) 
                                         if config.moe_backend == "triton"
                                         else RefMoELayer(config.num_experts, config.hidden_size, 
                                                          config.intermediate_size, config.top_k,

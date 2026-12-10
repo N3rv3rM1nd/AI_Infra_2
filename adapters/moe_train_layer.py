@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from ops.triton.pipeline import GpuLayout, build_gpu_layout
 from ops.triton.combine_autograd import CombineFunction, combine
 from ops.triton.permute_autograd import PermuteFunction, permute
+from ops.triton.grouped_gemm import triton_grouped_mm
 from reference.moe_ref import MoEReference
 
 @dataclass
@@ -58,7 +59,8 @@ class TritonMoELayer(nn.Module):
     def __init__(self, num_experts: int, 
                  H: int, I: int, K: int, norm_topk_prob: bool = False,
                  dtype: torch.dtype = torch.float64, device: torch.device = None,
-                 block_size: int = 16, use_grouped_mm: bool = False):
+                 block_size: int = 16, use_grouped_mm: bool = False,
+                 grouped_mm_backend: str = "triton"):
         """优化升级: 增加grouped_mm选项 用一次kernel发射代替num_experts循环发射"""
         super().__init__()
         self.num_experts = num_experts
@@ -70,7 +72,8 @@ class TritonMoELayer(nn.Module):
         
         if use_grouped_mm:
             self.gate = nn.Linear(H, num_experts, bias=False, dtype=dtype, device=device)
-            self.experts = GroupedExpertsMLP(num_experts, H, I, dtype=dtype, device=device)
+            self.experts = GroupedExpertsMLP(num_experts, H, I, dtype=dtype, 
+                                             device=device, backend=grouped_mm_backend)
         else: 
             self.MoE = MoEReference(num_experts, H, I, K, 
                                     norm_topk_prob, dtype, device)
@@ -106,7 +109,7 @@ class TritonMoELayer(nn.Module):
         if self.use_grouped_mm:
             layout = build_gpu_layout(topk_ids, self.block_size, self.num_experts)
             Xp = permute(x, layout.perm, layout.pos, self.topk)
-            Zp = self.experts(Xp, layout.offsets[1:])
+            Zp = self.experts(Xp, layout)
         else:
             layout = build_gpu_layout(topk_ids, self.block_size, self.num_experts)
             offs = layout.offsets.cpu().tolist()
@@ -157,11 +160,12 @@ class GroupedExpertsMLP(nn.Module):
     """
     def __init__(self, num_experts: int, H: int, I: int, 
                  dtype: torch.dtype = torch.float32,
-                 device: torch.device | None = None):
+                 device: torch.device | None = None, backend: str = "triton"):
         super().__init__()
         self.num_experts = num_experts
         self.H = H
         self.I = I
+        self.backend = backend
 
         factory_set = {"dtype": dtype, "device": device}
         self.w_gate_up = nn.Parameter(torch.empty(num_experts, H, I * 2, **factory_set), requires_grad=True)
@@ -184,7 +188,7 @@ class GroupedExpertsMLP(nn.Module):
             self.w_gate_up[e, :, self.I:].copy_(exp.up.weight.T)
             self.w_down[e].copy_(exp.experts_mlp_2.weight.T)
 
-    def forward(self, Xp: torch.Tensor, offs: torch.Tensor) -> torch.Tensor:
+    def forward(self, Xp: torch.Tensor, layout: GpuLayout) -> torch.Tensor:
         """
         _grouped_mm一次kernel计算2D*3D 无需多次kernel启动
         对应的是切片 for循环进入ExpertsMLP
@@ -192,10 +196,6 @@ class GroupedExpertsMLP(nn.Module):
         out[start:end] = A[start:end] @ B[e]
         """
         # _grouped_mm不支持autocast RuntimeError: expected mat1 and mat2 to have the same dtype
-        if offs.numel() == self.num_experts + 1:
-            offs = offs[1:]
-        offs = offs.to(dtype=torch.int32)
-
         compute_dtype = (
             torch.get_autocast_dtype("cuda")
             if torch.is_autocast_enabled("cuda")
@@ -206,11 +206,41 @@ class GroupedExpertsMLP(nn.Module):
         Xp = Xp.to(dtype=compute_dtype)
         w_down = self.w_down.to(dtype=compute_dtype)
 
-        elem_bytes = Xp.element_size()
-        assert (self.H * elem_bytes) % 16 == 0 and (self.I * elem_bytes) % 16 == 0,(
-            f"torch._grouped_mm 要求 H/I 行步长为 16 字节倍数," 
-            f"got H={self.H}, I={self.I}, dtype={compute_dtype}"
-        )
+        if self.backend == "torch":
+            offs = layout.offsets
+            if offs.numel() == self.num_experts + 1:
+                offs = offs[1:]
+            offs = offs.to(dtype=torch.int32)
 
-        g, u = torch._grouped_mm(Xp, w_gate_up, offs=offs).chunk(2, dim=-1)
-        return torch._grouped_mm(u * F.silu(g), w_down, offs=offs)
+            elem_bytes = Xp.element_size()
+            assert (self.H * elem_bytes) % 16 == 0 and (self.I * elem_bytes) % 16 == 0,(
+                f"torch._grouped_mm 要求 H/I 行步长为 16 字节倍数," 
+                f"got H={self.H}, I={self.I}, dtype={compute_dtype}"
+            )
+
+            major, _ = torch.cuda.get_device_capability(Xp.device)
+            if major >= 9:
+                g, u = torch._grouped_mm(Xp, w_gate_up, offs=offs).chunk(2, dim=-1)
+                return torch._grouped_mm(u * F.silu(g), w_down, offs=offs)
+
+            # SM8x（A40/4090）绕开 PyTorch _grouped_mm 每次前反向 D2H 的静默退化：
+            # 每层仅前向做 1 次 D2H（整步 4 次，反向切片 autograd 为 0 次 D2H）
+            offs_cpu = offs.cpu().tolist()
+            outs = []
+            prev = 0
+            for e, end in enumerate(offs_cpu):
+                if end > prev:
+                    g, u = (Xp[prev:end] @ w_gate_up[e]).chunk(2, dim=-1)
+                    outs.append((u * F.silu(g)) @ w_down[e])
+                    prev = end
+            return torch.cat(outs, dim=0)
+
+        else: # "triton"
+            g, u = triton_grouped_mm(
+                Xp, w_gate_up,
+                layout.block_to_expert, layout.offsets, layout.tk_pad, layout.block_size,
+            ).chunk(2, dim=-1)
+            return triton_grouped_mm(
+                u * F.silu(g), w_down,
+                layout.block_to_expert, layout.offsets, layout.tk_pad, layout.block_size,
+            )

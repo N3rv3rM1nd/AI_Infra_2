@@ -36,18 +36,51 @@ def kernel_scan_align_b(
 ):
     """offsets[E+1] + tk_pad -> block_to_expert[b]"""
     b = tl.program_id(0)
+    pos = b * BLOCK_SIZE
+    tk_pad = tl.load(tk_pad_ptr)
+    if tk_pad <= pos:
+        return 
+    
     E_off = tl.arange(0, BLOCK_E)
     mask_E = E_off < E
     # 之前统计offsets[0..E-1]再过滤off>0, 首位空专家会漏算一位
     bound = tl.load(off_ptr + 1 + E_off, mask=mask_E, other=0)
-    tk_pad = tl.load(tk_pad_ptr)
+    
 
-    pos = b * BLOCK_SIZE
+    
     if pos < tk_pad:
         # 之前漏了mask_E, 补齐lane的other=0会被当成边界计入, 结果整体加1
         e = tl.sum(((bound <= pos) & mask_E).to(tl.int32), axis=0)
         tl.store(map_ptr + b, e)
 
+def scan_align_b(offsets: torch.Tensor, tk_pad: torch.Tensor, block_size: int, M_cap: int,
+                 block_to_expert: torch.Tensor | None = None):
+    """offsets[E+1] + tk_pad -> block_to_expert[b] 服务于GroupedMMFunctionForward"""
+    assert isinstance(offsets, torch.Tensor) and isinstance(tk_pad, torch.Tensor)
+    assert offsets.is_cuda and offsets.device == tk_pad.device
+
+    if not offsets.is_contiguous():
+        offsets = offsets.contiguous()
+
+    E = offsets.shape[0] - 1
+    assert M_cap % block_size == 0 # tk_padassert导致d2h
+    n_max_blocks = M_cap // block_size
+    if block_to_expert is None:
+        block_to_expert = torch.empty(n_max_blocks, dtype=torch.int32, device=offsets.device)
+    else: 
+        assert block_to_expert.device == offsets.device
+        assert block_to_expert.dtype in (torch.int32, torch.int64)
+        assert block_to_expert.dim() == 1 and block_to_expert.shape[0] >= n_max_blocks
+        assert block_to_expert.is_contiguous() # 输出buffer应该直接断言而不是隐藏bug
+        # 调用方手中的block_to_expert仍然是原样 ！！！
+
+    BLOCK_E = triton.next_power_of_2(E)
+    kernel_scan_align_b[(triton.cdiv(M_cap, block_size),)](
+        offsets, tk_pad, block_to_expert, E, 
+        BLOCK_SIZE=block_size, BLOCK_E=BLOCK_E
+    )
+    return block_to_expert
+    
 
 def make_tensor(
     size: tuple[int, ...],

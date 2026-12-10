@@ -116,13 +116,42 @@ CUDA_VISIBLE_DEVICES=2 PYTHONPATH=. .venv/bin/python scripts/train_tiny_moe.py -
   2. `aten::copy_` 调用 **780 次**、占整步 CPU 总耗时 **38.92%（125.036 ms）**，主要来自 `TritonMoELayer` 中 `for e in range(E)` 循环直接索引 GPU 张量 `layout.offsets[e]` 引发标量同步、`192` 个独立小专家权重逐个 BF16 cast、以及 `torch.cat` 整块拷贝 `Zp`；
   3. `organize_tokens` 内部预先分配清零并执行了一遍被丢弃的 `Xp` + `kernel_permute_rows`，随后 `PermuteFunction` 又重跑第二遍（推高 `memsets=177` 与中间显存）。
 
-### 6.3 阶段一实测：拆 `build_gpu_layout` + `w_gate_up` 3D 融合 + `torch._grouped_mm`（SM86 静默退化发现）
+### 6.3 全过程优化演进与实测归档（2026-12-09 ~ 12-10，A40 共享卡）
 
-- **代码改动**：`ops/triton/pipeline.py` 拆出纯元数据 `build_gpu_layout`；`adapters/moe_train_layer.py` 新增 `GroupedExpertsMLP`（融合 `w_gate_up [E, H, 2I]` + `w_down [E, I, H]`）并在 `TritonMoELayer` / `TinyMoEConfig` 透传 `use_grouped_mm`。5 组前反向与空专家对账全绿（FP32 误差 `3.35e-8 ~ 1.01e-6`，AMP-BF16 前向与 slice 版 `0.00e+00` 位级一致，空专家梯度严格 `0.0`）。
-- **A40 GPU 0（SM86）`@ T=4096, amp=True` 结构对比**：
-  - 正向收益：`cuda_kernels` `2920 → 956`（**-67.3%**）、`memsets` `177 → 70`（**-60.5%**）、`aten::copy_` `780 → 120`（**-84.6%**）、`act_meas` `517.3M → 476.4M`（**-40.9M**）、`peak` `863.9M → 812.7M`（**-51.2M**）；`T=8192` 峰值 `1250.1M`。
-  - **关键底层发现（Profiler 现场捕获）**：`d2h_copies` 反常从 `4` 升至 **`24`**（恰好 `4层 × 2个_grouped_mm × 3(fwd+dX+dW)`），`aten::mm` 仍有 **`422`** 次（`24×16 + 38`），`Self CPU` 因阻塞 D2H 飙至 `701ms`。独立单算子探针证实：**PyTorch 2.13 的原生 CUTLASS `torch._grouped_mm` 仅支持 SM90+，在 SM86（A40）/ SM89（4090）上无论行主序/列主序/BF16/FP32 均会静默退化为 C++ 内部 `offs.cpu()`（每次前反向触发 1 次 D2H）+ 循环 16 次 `aten::mm`**。
-- **下一步两级推进路线**：
-  1. **方案 1（SM 架构感知分发，10 分钟保底）**：SM90+ 走 `torch._grouped_mm`；SM8x 绕开 24 次 D2H 静默退化，保留 3D `w_gate_up / w_down` 与每层仅 1 次 `offs_cpu`（总 D2H `24 → 4`）。
-  2. **方案 2（手写 Triton Grouped GEMM，Compute-bound 进阶）**：利用 W3 已算出的 `GpuLayout.block_to_expert` 与 `offsets`，手写前向/dX 复用的 `kernel_grouped_gemm_fwd` + 无原子确定性 `kernel_grouped_gemm_dw`，在 SM86/SM89 上实现真·零 D2H（`d2h_copies=0`）与零专家碎片 `aten::mm`（`614 → 38`），最后在独占 4090 窗口做 A（Baseline）vs B（方案 1）vs C（方案 2）三档正式对照。
+本次 T4 优化严格遵循“Profiler 定位 → 改代码 → 复测定位下一瓶颈”闭环，完整经历了 **5 次递进迭代**：
 
+1. **阶段 1（`build_gpu_layout` + 3D `w_gate_up` + `torch._grouped_mm` 探雷）**：
+   - `ops/triton/pipeline.py` 拆出纯元数据 `build_gpu_layout` 消除废弃 `Xp` 分配与双倍 `kernel_permute_rows`；`adapters/moe_train_layer.py` 新增 3D 融合权重 `GroupedExpertsMLP`（`w_gate_up [E, H, 2I]` + `w_down [E, I, H]`）；
+   - **关键底层发现**：Profiler 现场捕获 `d2h_copies` 从 `4` 暴涨到 **`24`**（`4层 × 2个_grouped_mm × 3(fwd+dX+dW)`）、`aten::mm` 仍有 `422` 次、`Self CPU` 飙至 `701ms`。独立探针证实 PyTorch 2.13 原生 CUTLASS `_grouped_mm` 仅支持 SM90+，在 SM86(A40)/SM89(4090) 上会静默退化为 C++ 每调用 D2H 同步 + 循环 `aten::mm`。
+2. **阶段 2（方案 1：`grouped_mm_backend="torch"`，SM 架构感知分发）**：
+   - `SM >= 9.0` 走原生 `_grouped_mm`；`SM < 9.0` 绕开静默退化，每层前向仅 1 次 `offs_cpu`（`d2h_copies: 24 → 4`），反向切片 autograd 0 次 D2H；但 Python `for e` 循环仍将 `silu`（64 次）和 `SliceBackward`（`aten::add_=225`）拆成 16 份，`cuda_kernels` 回升至 `2041`。
+3. **阶段 3（方案 2：`ops/triton/grouped_gemm.py` + `grouped_mm_backend="triton"`）**：
+   - 正式激活 W3 的 `GpuLayout.block_to_expert` 与 `offsets`，手写 2 个 Compute-bound Triton Kernel + `GroupedMMFunction`：
+     - `kernel_grouped_gemm_fwd`：按 `block_to_expert[b_m]` 查专家，通过通用 stride 零拷贝复用计算前向 `Y = X@W[e]` 与反向 `dX = dY@W[e]^T`（FP32 用 `ieee`、BF16 走原生 Tensor Core）；
+     - `kernel_grouped_gemm_dw`：`grid=(cdiv(N,BN), cdiv(K,BK), E)`，按 `offsets[e]..offsets[e+1]` 沿 `M` 累加，**零 `atomic_add`、天然位级确定性、空专家严格 0 梯度**。
+   - 单算子测试 `tests/test_grouped_gemm.py` **19 passed**（含 `Y/dX/dW` 位级重复性与 Profiler 验证 `d2h=0`）；接入 `TritonMoELayer` 后 5 组前反向与空专家对账全绿（FP32 `5.96e-8 ~ 1.43e-6`，AMP-BF16 `4.84e-4`）。
+   - 整步硬指标：`d2h_copies: 4 → 0`、`memsets: 177 → 9 (-94.9%)`、`cuda_kernels: 2920 → 739 (-74.7%)`，瓶颈由 CPU Launch Bound 翻转为 GPU Compute Bound。
+4. **阶段 4（Roofline Tile 对齐：`--block-size 16 → 64`）**：
+   - `B=16` 下 Profiler 定位 `kernel_grouped_gemm_fwd = 165.98ms`（`7.22ms`/次，占 CUDA 46.3%），因 `BLOCK_M=16` 导致权重矩阵 `B` 被重复读取 4 倍；
+   - 零改代码调至 `--block-size 64`（padding 峰值显存仅 `+24M / +1.9%`），`kernel_grouped_gemm_fwd` 降至 **`9.76ms`（`0.424ms`/次，提速 17×）**，`T=8192` 吞吐 `+45.5%`。
+5. **阶段 5（`dw` 合并访存修复：`X_m` 行主序加载 + 片上 `tl.trans`）**：
+   - `B=64` 下 Profiler 暴露 `kernel_grouped_gemm_dw = 58.01ms`（`3.87ms`/次，占 CUDA 25.5%），根因是跨 `stride_xm` 非合并加载 `X_m_trans`；
+   - 改为行主序合并加载 `X_m[BLOCK_M, BLOCK_K]` 再 `tl.trans(X_m)`，`kernel_grouped_gemm_dw` 骤降至 **`2.80ms`（`0.187ms`/次，占 CUDA 1.51%，提速 20.7×）**。
+
+#### 六阶段总对照表（`@ T=4096, L=4, H=256, I=512, E=16, K=4, amp=True`）
+
+> `static / act_meas / peak` 与 `cuda_kernels / d2h_copies / memsets` 为负载无关硬指标；毫秒耗时与 `tok/s` 来自共享 A40，均标 **`[非正式]`**，正式加速比待独占 RTX 4090 窗口补测。
+
+| 指标 | A. Baseline | A2. `_grouped_mm` (SM86退化) | B. 方案1 (`torch` SM8x) | C1. 方案2 (`triton B=16`) | C2. 方案2 (`triton B=64`) | **C3. 方案2终版 (`B=64`+合并`dw`)** |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `d2h_copies` | 4 | 24 | 4 | **0** | **0** | **0** |
+| `memsets` | 177 | 70 | 86 | **9** | **9** | **9 (-94.9%)** |
+| `cuda_kernels` | 2,920 | 956 | 2,041 | 739 | 739 | **736 (-74.8%)** |
+| `aten::mm` calls | 614 | 422 | 422 | 退出Top18 | 退出Top18 | **退出Top18** |
+| `aten::copy_` calls | 780 | 120 | 292 | 96 | 退出Top18 | **退出Top18** |
+| `act_meas / peak` (MB) | 517.3 / 863.9 | 476.4 / 812.7 | 488.5 / 824.8 | 476.4 / 812.7 | 500.7 / 837.0 | **500.7 / 837.0** |
+| `T=512` `med_ms` (非正式) | 136.09 | 365.27 | 183.89 | 110.07 | 101.87 | **89.98** |
+| `T=4096` `med_ms` / `tok/s` (非正式) | 183.90 / 22.3k | 367.07 / 11.2k | 234.69 / 17.5k | 228.95 / 17.9k | 171.16 / 23.9k | **143.63 / 28.5k** |
+| `T=8192` `med_ms` / `peak` (非正式) | — | 369.65 / 1250M | — | 429.07 / 1250M | 294.79 / 1273M | **275.79 / 1273M** |
+| `Self CPU / Self CUDA` (ms, 非正式) | 321.2 / 127.6 | 701.0 / 67.7 | 545.4 / 155.3 | 446.6 / 358.6 | 315.8 / 227.1 | **273.9 / 185.7** |
+| 独占 RTX 4090 `med_ms` / `tok/s` (正式) | 待补测 | — | 待补测 | 待补测 | — | 待补测 |

@@ -35,7 +35,8 @@ def build_config(args, device: torch.device) -> TinyMoEConfig:
         aux_loss_coef=args.aux_alpha,
         dtype=torch.float32,
         device=device,
-        use_grouped_mm=args.grouped_mm
+        use_grouped_mm=args.grouped_mm,
+        grouped_mm_backend=args.grouped_backend,
     )
 
 
@@ -224,6 +225,7 @@ def main():
     p.add_argument("--profile-T", type=int, default=4096)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--grouped-mm", action="store_true")
+    p.add_argument("--grouped-backend", type=str, default="triton", choices=["triton", "torch"])
     args = p.parse_args()
 
     device = torch.device("cuda")
@@ -238,7 +240,7 @@ def main():
     print(
         f"[Bench Config] params={n_params / 1e6:.2f}M L={cfg.n_layers} H={cfg.hidden_size} "
         f"I={cfg.intermediate_size} E={cfg.num_experts} K={cfg.top_k} S={args.seq_len}" 
-        f"amp={args.amp} group_mm={cfg.use_grouped_mm}"
+        f"amp={args.amp} group_mm={cfg.use_grouped_mm} backend={cfg.grouped_mm_backend}"
     )
     print(
         f"{'T':>6} | {'static':>8} | {'act_meas':>8} | {'act_pred':>8} | {'peak':>8} | "
