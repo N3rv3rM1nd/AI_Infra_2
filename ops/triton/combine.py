@@ -44,8 +44,10 @@ def kernel_combine_tokens_v2(
         pos_k = tl.gather(p_t, idx, axis=1)      # [BLOCK_T, 1]
         a_k = tl.gather(w_t, idx, axis=1)        # [BLOCK_T, 1]
 
-        mask_tk = mask_t[:, None] & mask_h[None, :] & (pos_k < tk_pad)
-        z_k = tl.load(Zp_ptr + pos_k * H + h_idx[None, :],
+        mask_tk = mask_t[:, None] & mask_h[None, :] & (pos_k < tk_pad) & (pos_k >= 0) 
+        # pos可能是负数表示无效
+        pos_safe = tl.maximum(0, pos_k)
+        z_k = tl.load(Zp_ptr + pos_safe * H + h_idx[None, :],
                       mask=mask_tk, other=0.0).to(tl.float32)
         acc += z_k * a_k
 
@@ -89,7 +91,8 @@ def kernel_combine_tokens(
 def combine_tokens_v2(Zp: torch.Tensor, pos: torch.Tensor, a: torch.Tensor, Y: torch.Tensor | None = None,
                    block_t: int | None = None, block_h: int | None = None,
                    num_warps: int | None = None,
-                   check_pos: bool = True) -> torch.Tensor:
+                   check_pos: bool = False) -> torch.Tensor:
+    """check_pos应该作为单测开关 检查pos时会引入d2h同步 只有在测试时候才传入True"""
     if not isinstance(pos, torch.Tensor):
         pos = torch.as_tensor(pos, dtype=torch.int32, device=Zp.device)
     if not isinstance(a, torch.Tensor):
@@ -104,6 +107,7 @@ def combine_tokens_v2(Zp: torch.Tensor, pos: torch.Tensor, a: torch.Tensor, Y: t
     T, K = pos.shape
     assert K >= 1, f"K must be >= 1, got {K}"
 
+    # check_pos应该作为单测开关 检查pos时会引入d2h同步 只有在测试时候才传入True
     if check_pos and T > 0:
         assert bool(((pos >= 0) & (pos < n_rows)).all()), "pos值域错误"
 
@@ -202,4 +206,89 @@ def combine_tokens(Zp: torch.Tensor, pos: torch.Tensor, a: torch.Tensor, Y: torc
         K=K, BLOCK_H=block_h, BLOCK_T=block_t,
         num_warps=num_warps,
     )
+    return Y
+
+
+# ---------------直接读[T, K, H]进行K维度归约 适配vllm的workspace 少一次pos的HBM读取------------
+@triton.jit
+def kernel_combine_contiguous(Z_ptr, a_ptr, Y_ptr,
+                              H, T,
+                              stride_zt, stride_zk, stride_zh,
+                              stride_at, stride_ak,
+                              stride_yt, stride_yh, 
+                              K: tl.constexpr, BLOCK_T: tl.constexpr, BLOCK_H: tl.constexpr,
+                              HAS_WEIGHT: tl.constexpr):
+    """
+    input: Z[T, K, H] a[T, K]权重 
+    output: Y[T, H]
+    """
+    b_t = tl.program_id(0)
+    b_h = tl.program_id(1)
+
+    t_idx = (b_t * BLOCK_T + tl.arange(0, BLOCK_T)).to(tl.int64)
+    h_idx = b_h * BLOCK_H + tl.arange(0, BLOCK_H)
+
+    mask_t = t_idx < T
+    mask_h = h_idx < H
+
+    acc = tl.zeros((BLOCK_T, BLOCK_H), dtype=tl.float32)
+    for k0 in tl.static_range(0, K): # K较小时用static不会对寄存器造成过大压力同时能减少循环指令开销
+        # 重复地址计算优化
+        Z_k = tl.load(Z_ptr + t_idx[:, None] * stride_zt + k0 * stride_zk + h_idx[None, :] * stride_zh,
+                      mask=mask_t[:, None] & mask_h[None, :], other=0.0)
+        if HAS_WEIGHT:
+            a_k = tl.load(a_ptr + t_idx[:, None] * stride_at + k0 * stride_ak,
+                        mask=mask_t[:, None], other=0.0)
+            acc += Z_k.to(tl.float32) * a_k.to(tl.float32) # 防止在低精度下完成乘法
+        else:
+            acc += Z_k.to(tl.float32)
+    tl.store(Y_ptr + t_idx[:, None] * stride_yt + h_idx[None, :] * stride_yh,
+             acc.to(Y_ptr.dtype.element_ty), mask=mask_t[:, None] & mask_h[None, :])
+
+def combine_contiguous(Z: torch.Tensor, a: torch.Tensor | None = None, 
+                       Y: torch.Tensor | None = None):
+    """
+    input: Z[T, K, H] a[T, K]权重 
+    output: Y[T, H]
+    减少pos中间量HBM 更适配vllm
+    """
+    assert isinstance(Z, torch.Tensor)
+    assert Z.dim() == 3
+    assert Z.device.type == "cuda"
+    assert Z.is_contiguous()
+    
+    T, K, H = Z.shape
+    if T == 0 or H == 0:
+        return Y
+    
+    if Y is None:
+        Y = torch.empty((T, H), dtype=Z.dtype, device=Z.device)
+    else:
+        assert isinstance(Y, torch.Tensor)
+        assert Y.device == Z.device
+        assert Y.dtype == Z.dtype
+        assert Y.shape == (T, H)
+
+    HAS_WEIGHT = True
+    if a is None:
+        # a = torch.ones((T, K), dtype=Z.dtype, device=Z.device) # 权重额外占内存，用判断在算子内判断
+        HAS_WEIGHT = False
+        stride_at, stride_ak = 0, 0
+    else:
+        assert isinstance(a, torch.Tensor)
+        assert a.shape == (T, K)
+        assert a.device == Z.device
+        assert a.dtype in (torch.float32, torch.bfloat16, torch.float16)
+        stride_at, stride_ak = a.stride(0), a.stride(1)
+
+    # H较大时优先拉BLOCK_H、压小BLOCK_T 兼顾Decode与Prefill
+    BLOCK_T = (1 if H >= 256 else min(16, triton.next_power_of_2(T))) if T <= 16 else 8 # prefill大T场景应该增加T的并发
+    BLOCK_H = min(256, max(32, triton.next_power_of_2(H)))
+
+    with torch.cuda.device(Z.device):
+        kernel_combine_contiguous[(triton.cdiv(T, BLOCK_T), triton.cdiv(H, BLOCK_H))](
+            Z, a, Y, H, T, Z.stride(0), Z.stride(1), Z.stride(2),
+            stride_at, stride_ak, Y.stride(0), Y.stride(1), 
+            K=K, BLOCK_T=BLOCK_T, BLOCK_H=BLOCK_H, HAS_WEIGHT=HAS_WEIGHT,
+        )
     return Y

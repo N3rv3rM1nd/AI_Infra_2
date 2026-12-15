@@ -37,7 +37,9 @@ def kernel_count(
     # 错误写法: tl.histogram(ids, num_bins=E)
     # 原因: tl.histogram要求num_bins是2的幂, E等于3/5/6/7全部失败,
     # fixture的E等于3就会踩到. 现在按PAD_E建直方图, 只累加前E个bin.
-    hist = tl.histogram(ids, num_bins=PAD_E, mask=mask)
+    valid = mask & (ids >= 0) & (ids < E) # 越界错误导致cudaErrorIllegalAddress
+    safe_ids = tl.where(valid, ids, 0)
+    hist = tl.histogram(safe_ids, num_bins=PAD_E, mask=valid)
     bins = tl.arange(0, PAD_E)
 
     # 历史bug2: 指针曾经写成标量.

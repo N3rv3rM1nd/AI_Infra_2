@@ -1,6 +1,6 @@
 # W1 接入侦察记录：vLLM / OLMoE
 
-> 状态：W1 接入侦察记录（初版）。  
+> 状态：W1 接入侦察记录（已于 W7 2026-12-15 闭环，完整接入报告见 `docs/vllm_integration.md`）。  
 > 目标：确认真实 MoE 路径和可替换边界，避免在死分支上做集成。
 
 ## 环境
@@ -86,3 +86,15 @@ logs/moe_trace_20261105_163558.json
 logs/moe_trace/20261105_163558/trace_*.json
 logs/olmoe_trace_20261105_163558.log
 ```
+
+---
+
+## W7 接入闭环与悬念结案（2026-12-15）
+
+1. **W1 遗留悬念 `forward=16` vs `experts.apply=12` 已彻底破案**：
+   - `vLLM 0.31.0` 默认开启 `enforce_eager=False`（`torch.compile`），`vllm/model_executor/layers/fused_moe/runner/moe_runner.py` 通过 `direct_register_custom_op(..., fake_impl=_moe_forward_fake)` 注册 MoE 算子，使 Dynamo 在符号追踪期一次性走完 16 层 `OlmoeMoE.forward`（记录 16 次）而不进入 `TritonExperts.apply`；
+   - 随后进入真实执行期时，每层调用依次触发 4 个被 hook 的子函数（`prepare / TritonExperts.apply / finalize / topk_noop.apply`）；由于 W1 侦察脚本 `tools/moe_trace_plugin/moe_trace_plugin.py` 存在 `_CALLS_SINCE_DUMP >= 64` 的截断阈值，恰好在执行完第 12 层时累计 `16 + 12 × 4 = 64` 次调用并提前落盘，造成 `16 vs 12` 错觉。
+   - 在 W7 `enforce_eager=True` 实测中，16 层单步调用严格为 **`16 / 16`**（24 步共 `384 = 16 × 24`）。
+2. **最终接入方案已双路径落盘**：
+   - 完整实现并验证了 **路径 A2（`mode="fast"`：`DeterministicCombineTritonExperts`）** 与 **路径 B（`mode="full"`：`CustomFullTritonExperts` 全链路自研算子）**，通过双模块零侵入 hook 接入 `vLLM 0.31.0` + `allenai/OLMoE-1B-7B-0924`；
+   - 两条路径均已通过 `enforce_eager=True` 与 `enforce_eager=False`（`torch.compile + CUDA Graph`）端到端三路验证，且 `fast` 与 `full` 全程位级一致（`max_lp_diff = 0.000e+00`），详见 `docs/vllm_integration.md`。

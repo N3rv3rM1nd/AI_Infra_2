@@ -67,7 +67,10 @@ def permute_rows(
     perm: torch.Tensor,
     K: int,
     out: torch.Tensor | None = None,
+    tk_pad_tensor: torch.Tensor | None = None
 ) -> torch.Tensor:
+    """为了适配接入vllm中mode=full的设计 
+    这里应该消除最后的h2d 改成传入tk_padtensor 同时常量tensor从shape构建"""
     assert isinstance(x, torch.Tensor), "x isn't Tensor"
     assert x.dim() == 2, "x must be [T][H]"
 
@@ -112,9 +115,13 @@ def permute_rows(
         triton.cdiv(tk_pad, block_TK),
         triton.cdiv(H, block_H),
     )
-    # kernel 侧 tk_pad 已改成指针, 这里需要构造单元素张量;
-    # 独立调用路径允许这一次很小的 H2D, 零同步热路径走 pipeline
-    tk_pad_t = torch.tensor([tk_pad], dtype=torch.int32, device=x.device)
+    if tk_pad_tensor is None:
+        tk_pad_t = torch.tensor([tk_pad], dtype=torch.int32, device=x.device)
+    else:
+        assert isinstance(tk_pad_tensor, torch.Tensor)
+        assert tk_pad_tensor.device == x.device and tk_pad_tensor.numel() == 1
+        assert tk_pad_tensor.dtype == torch.int32
+        tk_pad_t = tk_pad_tensor
     kernel_permute_rows[grid](
         x, perm, out,
         T, H, K, tk_pad_t, block_TK, block_H,

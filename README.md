@@ -2,7 +2,7 @@
 
 面向 MoE 训推的重排、确定性合并与分组矩阵乘（Triton）算子优化项目。
 
-## 当前进度（截至 W6，2026-12-11）
+## 当前进度（截至 W7，2026-12-15）
 
 - **W1（完成）**：PyTorch 独立参考（`MoEReference` / `ExpertsMLP` / `naive_combine` / `layout_combine`）、手算用例、确定性契约与 vLLM `0.31.0` + `OLMoE-1B-7B-0924` 接入侦察（见 `docs/access.md`、`docs/source_map.md`）。
 - **W2–W3（完成）**：全 GPU 零 D2H 数据组织流水线 `build_gpu_layout` / `organize_tokens`（`count` → `scan_align` → `build_perm` → `permute_rows`），`16/64` 对齐与 `block_to_expert` 布局契约（见 `docs/layout_contract.md`）。
@@ -10,9 +10,12 @@
 - **W5（完成）**：`combine_backward`、`permute_backward` 及自定义 `CombineFunction` / `PermuteFunction` 接入 PyTorch Autograd，支持选择性求导与 FP32/BF16 对账（见 `docs/backward.md`）。
 - **W6（完成）**：
   - 训练 Adapter（`compute_aux_loss`、`TritonMoELayer`、`RefMoELayer`）与 4 层小型 MoE 语言模型 `TinyMoELM`，完成 FP32/BF16 单步对账、连续训练与三源差异归因（见 `docs/training.md` §1–§5）；
-  - 三层性能剖析（显存账本 / CUDA Event / Profiler）捕获 PyTorch `torch._grouped_mm` 在 SM86/SM89 上的退化/报错，手写零 D2H、无原子确定性 **Triton Grouped GEMM**（`ops/triton/grouped_gemm.py` 正反向 + Autograd，盘活 W3 `block_to_expert`），在独占 **RTX 4090** 上实现 **1.77× 端到端训练步加速**（`cuda_kernels -74.6%`、`d2h_copies: 4→0`、`aten::mm: 614→38`），并标定大尺寸 `H=1024` 交叉边界（见 `docs/training.md` §6、`docs/experiments.md` §4）。
-  - 全仓单元测试：**`348 passed`**。
-- **下一步（W7）**：在 `vLLM 0.31.0` + `allenai/OLMoE-1B-7B-0924` 真实推理路径（`MoEPrepareAndFinalizeNoDPEPModular` + `TritonExperts`）中完成窄边界/自定义 Experts 接入与调用验证。
+  - 手写零 D2H、无原子确定性 **Triton Grouped GEMM**（`ops/triton/grouped_gemm.py` 正反向 + Autograd，盘活 W3 `block_to_expert`），在独占 **RTX 4090** 上实现 **1.77× 端到端训练步加速**（`cuda_kernels -74.6%`、`d2h_copies: 4→0`、`aten::mm: 614→38`），并标定大尺寸 `H=1024` 交叉边界（见 `docs/training.md` §6、`docs/experiments.md` §4）。
+- **W7（完成）**：
+  - 零侵入接入 **`vLLM 0.31.0` × `allenai/OLMoE-1B-7B-0924`（7B，16 层，E=64, K=8）**，同一套可逆双模块 Hook 同时支持 **路径 A2（`mode="fast"`：`DeterministicCombineTritonExperts`）** 与 **路径 B（`mode="full"`：`CustomFullTritonExperts` 全链路自研重排 + 分组 GEMM + 确定性合并 + Ping-Pong Workspace）**；
+  - 完成热路径 `d2h=0 / h2d=0 / memsets=0` 清零与 vLLM `topk_ids=-1` 哨兵契约适配，打通 `enforce_eager=True` 与 **`enforce_eager=False`（`torch.compile + CUDA Graph` 原地 Decode 重放）** 三路端到端验证，`fast` 与 `full` 全程位级一致（`72/72 tokens`, `max_lp_diff = 0.000e+00`），并彻底结案 W1 `16 vs 12` 悬念（见 `docs/vllm_integration.md`、`docs/access.md`）；
+  - 全仓单元测试：**`372 passed`**。
+- **下一步（W8）**：针对推理态 Decode / Prefill 开展专项算子与执行路径优化（缩小 `fast / full` 与 `vanilla` 的 Decode 差距），并在独占 RTX 4090 上完成正式推理吞吐/延迟基准。
 
 ## 环境
 
@@ -29,18 +32,19 @@ source .venv/bin/activate
 ```text
 AI_infra_2/
 ├── adapters/
-│   └── moe_train_layer.py        # compute_aux_loss / TritonMoELayer / GroupedExpertsMLP / RefMoELayer
+│   ├── moe_train_layer.py        # W6: compute_aux_loss / TritonMoELayer / GroupedExpertsMLP / RefMoELayer
+│   └── vllm_moe_adapter.py       # W7: vLLM 0.31.0 双路径零侵入 Adapter（fast / full）
 ├── models/
 │   └── tiny_moe_lm.py            # TinyMoEConfig / AttentionBlock / TinyMoEBlock / TinyMoELM
 ├── ops/triton/
-│   ├── count.py                  # K1: 专家计数
+│   ├── count.py                  # K1: 专家计数（含 -1 哨兵守卫）
 │   ├── scan_align.py             # K2: 对齐 prefix sum 与 block_to_expert
-│   ├── build_perm.py             # K4: GPU 端构建 perm / pos
-│   ├── permute.py                # K3: 按 perm 重排行
+│   ├── build_perm.py             # K4: GPU 端构建 perm / pos（含 -1 哨兵守卫）
+│   ├── permute.py                # K3: 按 perm 重排行（支持零 H2D tk_pad_tensor 直通）
 │   ├── permute_backward.py       # permute 反向（按 K 升序无原子归约）
 │   ├── permute_autograd.py       # PermuteFunction
 │   ├── pipeline.py               # build_gpu_layout / organize_tokens
-│   ├── combine.py                # 确定性加权合并
+│   ├── combine.py                # 确定性加权合并（combine_tokens_v2 + combine_contiguous）
 │   ├── combine_backward.py       # combine 反向（dZp + da）
 │   ├── combine_autograd.py       # CombineFunction
 │   └── grouped_gemm.py           # Triton Grouped GEMM（fwd/dX 复用 + 无原子 dW + GroupedMMFunction）
@@ -48,26 +52,33 @@ AI_infra_2/
 ├── scripts/
 │   ├── train_tiny_moe.py         # W6 L1/L2/L3 训练对账与三源归因脚本
 │   ├── bench_train_step.py       # W6 T4 显存/延迟/Profiler 三层剖析脚本
+│   ├── verify_vllm_olmoe.py      # W7 真实 7B OLMoE 三路 Eager / CUDA Graph 端到端验证脚本
 │   └── ...
-├── tests/                        # 348 项全仓单元测试
+├── tests/                        # 372 项全仓单元测试
 └── docs/
-    ├── access.md / source_map.md # W1 vLLM/OLMoE 接入侦察与源码地图
+    ├── access.md / source_map.md # W1 vLLM/OLMoE 接入侦察、源码地图与 W7 悬念结案
     ├── layout_contract.md        # W3 布局与对齐契约
     ├── determinism.md            # W4 确定性契约与验证
     ├── backward.md               # W5 反向推导与 autograd 记录
     ├── training.md               # W6 训练验证、T4 六阶段演进与 4090 正式实测
-    └── experiments.md            # 统一实验台账（W4–W6）
+    ├── vllm_integration.md       # W7 vLLM 0.31.0 双路径接入、零拷贝/CUDA Graph 排错与三路实测
+    ├── experiments.md            # 统一实验台账（W4–W6）
+    └── evidence/                 # W7 Eager / Compiled 三路验证 JSON 原始产物
 ```
 
 ## 常用命令
 
 ```bash
-# 全仓回归测试（348 passed）
+# 全仓回归测试（372 passed）
 .venv/bin/python -m pytest tests/ -q
 
 # W6 训练步三层剖析（Baseline vs Triton Grouped GEMM）
 PYTHONPATH=. .venv/bin/python scripts/bench_train_step.py --amp --tokens 512,2048,4096,8192 --block-size 16
 PYTHONPATH=. .venv/bin/python scripts/bench_train_step.py --amp --grouped-mm --grouped-backend triton --block-size 64 --tokens 512,2048,4096,8192
+
+# W7 真实 7B OLMoE 三路端到端验证（Eager / torch.compile + CUDA Graph）
+PYTHONPATH=. .venv/bin/python scripts/verify_vllm_olmoe.py --all --enforce-eager --out-json docs/evidence/w7_olmoe_3way_eager.json
+VLLM_USE_FLASHINFER_SAMPLER=0 PYTHONPATH=. .venv/bin/python scripts/verify_vllm_olmoe.py --all --no-enforce-eager --out-json docs/evidence/w7_olmoe_3way_compiled.json
 ```
 
 ## 工程约定

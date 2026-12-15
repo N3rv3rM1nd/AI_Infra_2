@@ -104,7 +104,7 @@ def build_gpu_layout(
             # cnt 必须传未对齐的 counts: 用 counts_aligned 会让 r<cnt 的保护失效,
             # rank 没清零时就写进 padding 槽
             expert_ids, offsets, counts, tk_pad, rank,
-            perm, pos, T, K, BLOCK_SIZE=BLOCK_K4 
+            perm, pos, T, K, E, BLOCK_SIZE=BLOCK_K4 
         )
 
     layout_gpu = GpuLayout(
