@@ -1,0 +1,975 @@
+{
+  "meta": {
+    "tag": "w8-v0-baseline",
+    "timestamp": "20261218_121753",
+    "git_branch": "master",
+    "git_commit": "f53675c86caccdd076e5225d8dfaaac7e45a1d21",
+    "git_status_short": "D logs/moe_trace/20261105_163438/trace_2265623.json\n D logs/moe_trace/20261105_163558/trace_2267569.json\n D logs/moe_trace/20261105_163558/trace_2267571.json\n D logs/moe_trace/20261105_170026/trace_2299171.json\n D logs/moe_trace/20261105_170026/trace_2299178.json\n D logs/moe_trace/20261105_170159/trace_2303622.json\n D logs/moe_trace/20261105_170159/trace_2303625.json\n D logs/moe_trace/trace_1157458.json\n D logs/moe_trace/trace_2295015.json\n D logs/moe_trace/trace_2295772.json\n D logs/moe_trace_20261105_163558.json\n D logs/olmoe_smoke_gpu.json\n D logs/trace_manual/vllm_dist_435617c6c0d448108f701a7f8647221c\n?? docs/evidence/w8_snapshots/\n?? scripts/bench_w8_inference.py",
+    "git_diff_stat": "logs/moe_trace/20261105_163438/trace_2265623.json  |   6 --\n logs/moe_trace/20261105_163558/trace_2267569.json  |   6 --\n logs/moe_trace/20261105_163558/trace_2267571.json  |  12 ----\n logs/moe_trace/20261105_170026/trace_2299171.json  |   6 --\n logs/moe_trace/20261105_170026/trace_2299178.json  |   6 --\n logs/moe_trace/20261105_170159/trace_2303622.json  |   6 --\n logs/moe_trace/20261105_170159/trace_2303625.json  |   6 --\n logs/moe_trace/trace_1157458.json                  |   6 --\n logs/moe_trace/trace_2295015.json                  |   6 --\n logs/moe_trace/trace_2295772.json                  |   6 --\n logs/moe_trace_20261105_163558.json                |  51 ----------------\n logs/olmoe_smoke_gpu.json                          |  64 ---------------------\n .../vllm_dist_435617c6c0d448108f701a7f8647221c     | Bin 1358 -> 0 bytes\n 13 files changed, 181 deletions(-)",
+    "snapshot_archive": "docs/evidence/w8_snapshots/w8-v0-baseline_20261218_121753_f53675c.tar.gz",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "sm_capability": "8.9",
+    "gpu_total_mem_mib": 24080.9,
+    "torch_version": "2.13.0+cu130",
+    "triton_version": "3.7.1",
+    "vllm_version": "0.31.0"
+  },
+  "config": {
+    "suites": [
+      "l1",
+      "l2",
+      "profile"
+    ],
+    "modes": [
+      "vanilla",
+      "vanilla_bi",
+      "fast",
+      "full"
+    ],
+    "rounds": 1,
+    "smoke": false,
+    "flush_l2": true
+  },
+  "l1": {
+    "dims": {
+      "E": 64,
+      "K": 8,
+      "H": 2048,
+      "B": 16
+    },
+    "rows": [
+      {
+        "T": 1,
+        "vllm_moe_sum_us": 4.1,
+        "combine_contiguous_unweighted_us": 3.07,
+        "combine_contiguous_weighted_us": 3.68,
+        "combine_tokens_v2_us": 6.14,
+        "vllm_align_us": 9.22,
+        "our_build_layout_us": 13.31,
+        "our_layout_plus_permute_us": 15.36
+      },
+      {
+        "T": 4,
+        "vllm_moe_sum_us": 4.1,
+        "combine_contiguous_unweighted_us": 4.1,
+        "combine_contiguous_weighted_us": 4.1,
+        "combine_tokens_v2_us": 6.14,
+        "vllm_align_us": 9.22,
+        "our_build_layout_us": 13.31,
+        "our_layout_plus_permute_us": 15.36
+      },
+      {
+        "T": 8,
+        "vllm_moe_sum_us": 4.1,
+        "combine_contiguous_unweighted_us": 4.1,
+        "combine_contiguous_weighted_us": 4.1,
+        "combine_tokens_v2_us": 6.14,
+        "vllm_align_us": 9.22,
+        "our_build_layout_us": 13.31,
+        "our_layout_plus_permute_us": 15.36
+      },
+      {
+        "T": 32,
+        "vllm_moe_sum_us": 6.14,
+        "combine_contiguous_unweighted_us": 6.14,
+        "combine_contiguous_weighted_us": 6.14,
+        "combine_tokens_v2_us": 7.17,
+        "vllm_align_us": 10.24,
+        "our_build_layout_us": 13.31,
+        "our_layout_plus_permute_us": 17.41
+      },
+      {
+        "T": 128,
+        "vllm_moe_sum_us": 11.26,
+        "combine_contiguous_unweighted_us": 11.26,
+        "combine_contiguous_weighted_us": 11.26,
+        "combine_tokens_v2_us": 12.29,
+        "vllm_align_us": 6.14,
+        "our_build_layout_us": 13.31,
+        "our_layout_plus_permute_us": 20.48
+      },
+      {
+        "T": 512,
+        "vllm_moe_sum_us": 29.7,
+        "combine_contiguous_unweighted_us": 31.74,
+        "combine_contiguous_weighted_us": 30.72,
+        "combine_tokens_v2_us": 30.72,
+        "vllm_align_us": 8.19,
+        "our_build_layout_us": 14.34,
+        "our_layout_plus_permute_us": 47.1
+      },
+      {
+        "T": 2048,
+        "vllm_moe_sum_us": 103.42,
+        "combine_contiguous_unweighted_us": 104.45,
+        "combine_contiguous_weighted_us": 105.47,
+        "combine_tokens_v2_us": 106.5,
+        "vllm_align_us": 15.36,
+        "our_build_layout_us": 17.41,
+        "our_layout_plus_permute_us": 116.74
+      }
+    ]
+  },
+  "l2_runs": [
+    {
+      "mode": "vanilla",
+      "vllm_batch_invariant_env": false,
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "repeat_bitwise_T1": true,
+      "batch_invariance": {
+        "T1_vs_T17": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T128": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T512": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        }
+      },
+      "latencies": [
+        {
+          "T": 1,
+          "eager_median_us": 932.86,
+          "eager_iqr_us": 48.13,
+          "cudagraph_median_us": 161.79
+        },
+        {
+          "T": 4,
+          "eager_median_us": 1030.14,
+          "eager_iqr_us": 39.33,
+          "cudagraph_median_us": 381.95
+        },
+        {
+          "T": 8,
+          "eager_median_us": 1070.08,
+          "eager_iqr_us": 31.74,
+          "cudagraph_median_us": 646.14
+        },
+        {
+          "T": 16,
+          "eager_median_us": 1065.98,
+          "eager_iqr_us": 45.06,
+          "cudagraph_median_us": 821.25
+        },
+        {
+          "T": 32,
+          "eager_median_us": 1046.53,
+          "eager_iqr_us": 22.53,
+          "cudagraph_median_us": 931.84
+        },
+        {
+          "T": 128,
+          "eager_median_us": 1093.63,
+          "eager_iqr_us": 37.98,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 512,
+          "eager_median_us": 1071.17,
+          "eager_iqr_us": 34.82,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 2048,
+          "eager_median_us": 1882.11,
+          "eager_iqr_us": 4.1,
+          "cudagraph_median_us": null
+        }
+      ],
+      "round": 0
+    },
+    {
+      "mode": "vanilla_bi",
+      "vllm_batch_invariant_env": true,
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "repeat_bitwise_T1": true,
+      "batch_invariance": {
+        "T1_vs_T17": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T128": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T512": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        }
+      },
+      "latencies": [
+        {
+          "T": 1,
+          "eager_median_us": 927.97,
+          "eager_iqr_us": 25.54,
+          "cudagraph_median_us": 263.17
+        },
+        {
+          "T": 4,
+          "eager_median_us": 1079.3,
+          "eager_iqr_us": 37.89,
+          "cudagraph_median_us": 689.15
+        },
+        {
+          "T": 8,
+          "eager_median_us": 1135.87,
+          "eager_iqr_us": 8.29,
+          "cudagraph_median_us": 1128.45
+        },
+        {
+          "T": 16,
+          "eager_median_us": 1412.1,
+          "eager_iqr_us": 5.12,
+          "cudagraph_median_us": 1406.98
+        },
+        {
+          "T": 32,
+          "eager_median_us": 1629.18,
+          "eager_iqr_us": 4.99,
+          "cudagraph_median_us": 1627.14
+        },
+        {
+          "T": 128,
+          "eager_median_us": 1673.22,
+          "eager_iqr_us": 7.17,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 512,
+          "eager_median_us": 1748.99,
+          "eager_iqr_us": 13.31,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 2048,
+          "eager_median_us": 1998.85,
+          "eager_iqr_us": 3.81,
+          "cudagraph_median_us": null
+        }
+      ],
+      "round": 0
+    },
+    {
+      "mode": "fast",
+      "vllm_batch_invariant_env": false,
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "repeat_bitwise_T1": true,
+      "batch_invariance": {
+        "T1_vs_T17": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T128": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T512": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        }
+      },
+      "latencies": [
+        {
+          "T": 1,
+          "eager_median_us": 1084.42,
+          "eager_iqr_us": 59.39,
+          "cudagraph_median_us": 160.77
+        },
+        {
+          "T": 4,
+          "eager_median_us": 1204.22,
+          "eager_iqr_us": 51.07,
+          "cudagraph_median_us": 380.93
+        },
+        {
+          "T": 8,
+          "eager_median_us": 1244.16,
+          "eager_iqr_us": 53.31,
+          "cudagraph_median_us": 646.14
+        },
+        {
+          "T": 16,
+          "eager_median_us": 1240.06,
+          "eager_iqr_us": 46.91,
+          "cudagraph_median_us": 821.25
+        },
+        {
+          "T": 32,
+          "eager_median_us": 1229.82,
+          "eager_iqr_us": 56.32,
+          "cudagraph_median_us": 931.84
+        },
+        {
+          "T": 128,
+          "eager_median_us": 1258.5,
+          "eager_iqr_us": 59.39,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 512,
+          "eager_median_us": 1239.04,
+          "eager_iqr_us": 50.18,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 2048,
+          "eager_median_us": 1885.31,
+          "eager_iqr_us": 4.1,
+          "cudagraph_median_us": null
+        }
+      ],
+      "round": 0
+    },
+    {
+      "mode": "full",
+      "vllm_batch_invariant_env": false,
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "repeat_bitwise_T1": true,
+      "batch_invariance": {
+        "T1_vs_T17": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T128": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        },
+        "T1_vs_T512": {
+          "bitwise_equal": true,
+          "max_abs_diff": 0.0
+        }
+      },
+      "latencies": [
+        {
+          "T": 1,
+          "eager_median_us": 1669.12,
+          "eager_iqr_us": 50.18,
+          "cudagraph_median_us": 564.22
+        },
+        {
+          "T": 4,
+          "eager_median_us": 1671.17,
+          "eager_iqr_us": 156.67,
+          "cudagraph_median_us": 1056.77
+        },
+        {
+          "T": 8,
+          "eager_median_us": 1871.87,
+          "eager_iqr_us": 7.01,
+          "cudagraph_median_us": 1863.68
+        },
+        {
+          "T": 16,
+          "eager_median_us": 2417.66,
+          "eager_iqr_us": 7.23,
+          "cudagraph_median_us": 2405.38
+        },
+        {
+          "T": 32,
+          "eager_median_us": 2767.87,
+          "eager_iqr_us": 9.22,
+          "cudagraph_median_us": 2757.63
+        },
+        {
+          "T": 128,
+          "eager_median_us": 2622.21,
+          "eager_iqr_us": 12.29,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 512,
+          "eager_median_us": 6005.76,
+          "eager_iqr_us": 19.46,
+          "cudagraph_median_us": null
+        },
+        {
+          "T": 2048,
+          "eager_median_us": 21957.63,
+          "eager_iqr_us": 13.31,
+          "cudagraph_median_us": null
+        }
+      ],
+      "round": 0
+    }
+  ],
+  "profile": {
+    "vanilla": {
+      "mode": "vanilla",
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "profiles": [
+        {
+          "T": 1,
+          "cuda_kernel_calls_per_layer": 5.2,
+          "total_device_us_per_layer": 115.22,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 111.0
+            },
+            {
+              "name": "void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFlo",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.62
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.42
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 0.96
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 0.22
+            }
+          ]
+        },
+        {
+          "T": 8,
+          "cuda_kernel_calls_per_layer": 5.2,
+          "total_device_us_per_layer": 510.63,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 497.47
+            },
+            {
+              "name": "void vllm::moe::moe_align_block_size_small_batch_expert_kernel<int, 256>(int const*, int*,",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 7.53
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.1
+            },
+            {
+              "name": "void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFlo",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.04
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 1.49
+            }
+          ]
+        },
+        {
+          "T": 512,
+          "cuda_kernel_calls_per_layer": 6.2,
+          "total_device_us_per_layer": 1014.73,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 974.37
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 17.58
+            },
+            {
+              "name": "void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFlo",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 14.89
+            },
+            {
+              "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, ",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 4.24
+            },
+            {
+              "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, uns",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.31
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 1.34
+            }
+          ]
+        }
+      ]
+    },
+    "vanilla_bi": {
+      "mode": "vanilla_bi",
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "profiles": [
+        {
+          "T": 1,
+          "cuda_kernel_calls_per_layer": 5.2,
+          "total_device_us_per_layer": 206.64,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 202.29
+            },
+            {
+              "name": "void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFlo",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.62
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.54
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 0.97
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 0.22
+            }
+          ]
+        },
+        {
+          "T": 8,
+          "cuda_kernel_calls_per_layer": 5.2,
+          "total_device_us_per_layer": 925.32,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 911.8
+            },
+            {
+              "name": "void vllm::moe::moe_align_block_size_small_batch_expert_kernel<int, 256>(int const*, int*,",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 7.76
+            },
+            {
+              "name": "void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFlo",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.15
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.06
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 1.55
+            }
+          ]
+        },
+        {
+          "T": 512,
+          "cuda_kernel_calls_per_layer": 6.2,
+          "total_device_us_per_layer": 1698.83,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 1658.86
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 17.48
+            },
+            {
+              "name": "void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFlo",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 14.68
+            },
+            {
+              "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, ",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 4.23
+            },
+            {
+              "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, uns",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.27
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 1.31
+            }
+          ]
+        }
+      ]
+    },
+    "fast": {
+      "mode": "fast",
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "profiles": [
+        {
+          "T": 1,
+          "cuda_kernel_calls_per_layer": 5.2,
+          "total_device_us_per_layer": 114.92,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 111.15
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.42
+            },
+            {
+              "name": "kernel_combine_contiguous",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.18
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 0.95
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 0.22
+            }
+          ]
+        },
+        {
+          "T": 8,
+          "cuda_kernel_calls_per_layer": 5.2,
+          "total_device_us_per_layer": 509.92,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 497.21
+            },
+            {
+              "name": "void vllm::moe::moe_align_block_size_small_batch_expert_kernel<int, 256>(int const*, int*,",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 7.48
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.09
+            },
+            {
+              "name": "kernel_combine_contiguous",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.64
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 1.5
+            }
+          ]
+        },
+        {
+          "T": 512,
+          "cuda_kernel_calls_per_layer": 6.2,
+          "total_device_us_per_layer": 1011.9,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "fused_moe_kernel",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 971.75
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 17.52
+            },
+            {
+              "name": "kernel_combine_contiguous",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 14.76
+            },
+            {
+              "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, ",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 4.26
+            },
+            {
+              "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, uns",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.28
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 1.33
+            }
+          ]
+        }
+      ]
+    },
+    "full": {
+      "mode": "full",
+      "dims": {
+        "E": 64,
+        "K": 8,
+        "H": 2048,
+        "I": 1024
+      },
+      "profiles": [
+        {
+          "T": 1,
+          "cuda_kernel_calls_per_layer": 16.2,
+          "total_device_us_per_layer": 580.62,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "kernel_grouped_gemm_fwd",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 556.58
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array",
+              "calls_per_iter": 7.0,
+              "device_us_per_iter": 6.68
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 5.48
+            },
+            {
+              "name": "kernel_combine_tokens_v2",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 3.8
+            },
+            {
+              "name": "kernel_permute_rows",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.02
+            },
+            {
+              "name": "kernel_build_perm",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.84
+            },
+            {
+              "name": "kernel_count",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.51
+            },
+            {
+              "name": "kernel_scan_align_b",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.25
+            },
+            {
+              "name": "kernel_scan_align_a",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.24
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 0.22
+            }
+          ]
+        },
+        {
+          "T": 8,
+          "cuda_kernel_calls_per_layer": 16.2,
+          "total_device_us_per_layer": 1570.65,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "kernel_grouped_gemm_fwd",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 1545.19
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array",
+              "calls_per_iter": 7.0,
+              "device_us_per_iter": 6.79
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 5.85
+            },
+            {
+              "name": "kernel_combine_tokens_v2",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 4.33
+            },
+            {
+              "name": "kernel_permute_rows",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.37
+            },
+            {
+              "name": "kernel_build_perm",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.84
+            },
+            {
+              "name": "kernel_count",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.54
+            },
+            {
+              "name": "kernel_scan_align_b",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.27
+            },
+            {
+              "name": "kernel_scan_align_a",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.23
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 0.24
+            }
+          ]
+        },
+        {
+          "T": 512,
+          "cuda_kernel_calls_per_layer": 16.2,
+          "total_device_us_per_layer": 6328.21,
+          "d2h_total": 0,
+          "h2d_total": 0,
+          "memset_calls_per_layer": 0.0,
+          "top_kernels": [
+            {
+              "name": "kernel_grouped_gemm_fwd",
+              "calls_per_iter": 2.0,
+              "device_us_per_iter": 6264.07
+            },
+            {
+              "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_ke",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 22.64
+            },
+            {
+              "name": "kernel_combine_tokens_v2",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 16.63
+            },
+            {
+              "name": "kernel_permute_rows",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 10.46
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array",
+              "calls_per_iter": 7.0,
+              "device_us_per_iter": 6.99
+            },
+            {
+              "name": "kernel_build_perm",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 2.76
+            },
+            {
+              "name": "kernel_count",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.73
+            },
+            {
+              "name": "kernel_scan_align_b",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.43
+            },
+            {
+              "name": "kernel_scan_align_a",
+              "calls_per_iter": 1.0,
+              "device_us_per_iter": 1.22
+            },
+            {
+              "name": "Activity Buffer Request",
+              "calls_per_iter": 0.2,
+              "device_us_per_iter": 0.28
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

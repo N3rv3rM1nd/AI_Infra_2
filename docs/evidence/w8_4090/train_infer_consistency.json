@@ -1,0 +1,810 @@
+{
+  "revision": "6d84c48581ece794365f2b8e9cfb043c68ade9c5",
+  "dataset_sha256": "f4382380298c87cb3b127a6c2455c6846959e2739fbb546d733f935eccaf7379",
+  "stage_paths": {
+    "A0_early_full_bi": "stages/A0",
+    "Infer_early_full_bi": "stages/Infer_early_full_bi",
+    "Train_HF_sdpa": "stages/Train_HF_sdpa",
+    "A1": "stages/A1",
+    "Train_HF_our_moe_sdpa": "stages/Train_HF_our_moe_sdpa",
+    "Train_HF_eager": "stages/Train_HF_eager",
+    "Infer_vanilla_bi": "stages/Infer_vanilla_bi",
+    "Infer_vanilla": "stages/Infer_vanilla"
+  },
+  "failed_attempts": [],
+  "layer_parity": [
+    {
+      "layer": 0,
+      "T": 1,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "5e566ea714f243755d20b5555f333367908df8463b3873e28e2fc8d3b9ec7b8d",
+        "HF_PyTorch_BF16": "36a639ac2263b74ff01d2e418eb868b1fa0fd8f202843319811936ef1d3a2c14",
+        "vLLM_vanilla": "2e8430da5640f900dc23294ccbe975fd7d2d2675884308afb18edbe69b9eecf5",
+        "Ours_early_full": "83afa5c55ebbe76793c82dee956b4df098336f6c1aa674524eac1ece01a0c784",
+        "HF_same_kernel": "83afa5c55ebbe76793c82dee956b4df098336f6c1aa674524eac1ece01a0c784",
+        "hidden": "9f94e7d01edb64fe5c511596edb5866fb6e447eb3e48b3e40c24a04b1e7d81e9",
+        "router_logits": "b5cd9ecacadb08d6c65646afb625476cec892c0d1a914238a4f2a06908d4337e",
+        "ids": "2ce9ffd76e0f0d19b1882ebeee1f811729213d1128cba80b48c39d365d2ab1d7",
+        "weights": "f700b58eaaf04a69f659dfef9d6418823d4a3acd063c84e24d144719fc175958"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.001953125,
+          "mean_abs_diff": 7.056572940200567e-06,
+          "relative_l2": 0.009268667013827232,
+          "cosine_sim": 0.9999756719245865
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 8.201350283343345e-06,
+          "relative_l2": 0.00536494059590882,
+          "cosine_sim": 0.9999885351456246
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0006678089937093845,
+          "mean_abs_diff": 5.296075260400488e-06,
+          "relative_l2": 0.0035243152076253875,
+          "cosine_sim": 0.9999978328636969
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0003087535062906155,
+          "mean_abs_diff": 3.8884252629750275e-06,
+          "relative_l2": 0.001970585588140455,
+          "cosine_sim": 0.9999983916429749
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0012853160062906155,
+          "mean_abs_diff": 8.097886923804154e-06,
+          "relative_l2": 0.006484305146750614,
+          "cosine_sim": 0.9999841037784852
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 0.9999999999999999
+        }
+      }
+    },
+    {
+      "layer": 0,
+      "T": 32,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "b028ed05434a66afef284b1da5374ef60ef8d4d40d6b4d598cff7d67d5e85b3e",
+        "HF_PyTorch_BF16": "24584f99899e5f0438e3f08357965a3977f10048ebd5d80817ed3682895be753",
+        "vLLM_vanilla": "11b05053292f73e58ae5cd32987ac24fb1d6779c32a5d9a6a96a1fe8ccdd1784",
+        "Ours_early_full": "7626e42404daadfc58a9438622b43113ae89258df7d0625191832f0a7e671e58",
+        "HF_same_kernel": "7626e42404daadfc58a9438622b43113ae89258df7d0625191832f0a7e671e58",
+        "hidden": "2100fb70c35cbde4936d84b41685d22641d62c37eacafb5dd0ed0f7613ee794b",
+        "router_logits": "a810c4f015454d53fafe6f6fa604b4388c46d1fcef22688eb1d4ac537abc11b8",
+        "ids": "d88c48bc1c028d8131ea91c63ac176592b56f709b110994ed646c411e0abda0e",
+        "weights": "b45da9d3950d7d9a08fc458414c7d6933a5a59aa2ec6516955d874bae35d062e"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 6.736305579124746e-06,
+          "relative_l2": 0.004602691147397341,
+          "cosine_sim": 0.9999894569490363
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 8.389351613402596e-06,
+          "relative_l2": 0.004942716738888087,
+          "cosine_sim": 0.9999878059794673
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.000604661433934478,
+          "mean_abs_diff": 5.813968302303743e-06,
+          "relative_l2": 0.0028324698216052957,
+          "cosine_sim": 0.9999960035289664
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.000371901066065522,
+          "mean_abs_diff": 4.354868628263541e-06,
+          "relative_l2": 0.002287869775162168,
+          "cosine_sim": 0.9999974442516933
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0012676753989154244,
+          "mean_abs_diff": 8.245237525745373e-06,
+          "relative_l2": 0.004571590718861454,
+          "cosine_sim": 0.9999895579334979
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 1.0000000000000002
+        }
+      }
+    },
+    {
+      "layer": 0,
+      "T": 512,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "c615143f03a90a490389bbebe96c6e267314153f2c0bd090fa2147f9727e2260",
+        "HF_PyTorch_BF16": "8e0b805eb2045290e162d67728012258332fedcb6c6ffc7dee667a3870602d45",
+        "vLLM_vanilla": "52a974f607355892ea121225c9345fdd2f1943e387a7c2fe851ad078b4d6f00e",
+        "Ours_early_full": "7fc13eb906dab184d8520bc6c26d2067b010034f439c322acd289678f087bac8",
+        "HF_same_kernel": "7fc13eb906dab184d8520bc6c26d2067b010034f439c322acd289678f087bac8",
+        "hidden": "76f25f23a4dc4ad9625b41dfec4bd77672b904d7975be4b8685d78252e9e15a5",
+        "router_logits": "c2e3a607b228e3bb7b4da764a5d78b2ebb6bab995a7194520266103b5ea14d24",
+        "ids": "96a2394aca58c1501977ed713687bd7ededece254ea99073f2143f6d945f7fa4",
+        "weights": "6ce364f016a51506c2b5c9bc31331520aa9e64759dc550bc7e7bc2d5a1237dc5"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.001953125,
+          "mean_abs_diff": 8.212598385348713e-06,
+          "relative_l2": 0.005055187270764459,
+          "cosine_sim": 0.9999872394874643
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 9.01839483491429e-06,
+          "relative_l2": 0.0052653382470734585,
+          "cosine_sim": 0.999986167051798
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0006719178025419992,
+          "mean_abs_diff": 6.135408001019992e-06,
+          "relative_l2": 0.003154269632944002,
+          "cosine_sim": 0.999995030788154
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0005369767178072804,
+          "mean_abs_diff": 4.5631650844516276e-06,
+          "relative_l2": 0.00244387837291953,
+          "cosine_sim": 0.9999970150550355
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0013996598075864397,
+          "mean_abs_diff": 8.85671314091248e-06,
+          "relative_l2": 0.00472364833709351,
+          "cosine_sim": 0.9999888801099244
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 1.0000000000000002
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "T": 1,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "ec6a5117e60b66f36ff261c856c3d908f488ffe9352e2bab18da390a08bb1caf",
+        "HF_PyTorch_BF16": "8fc398698228910e696fb0e0a066a9dfb10687d0931f5c4821bf974982b77788",
+        "vLLM_vanilla": "fec0dba4c2f72ab8b3e944b7e0370ccb3215e17603974194b345dfad44b2d045",
+        "Ours_early_full": "5ae7322f33a203cb114ee0a06eb9ce397d263737e0d82082c7f479acf95f2e45",
+        "HF_same_kernel": "5ae7322f33a203cb114ee0a06eb9ce397d263737e0d82082c7f479acf95f2e45",
+        "hidden": "624af7f5c52334003016cdd608fa87c4594d6502dbe2bb8146a7bf7980398bf1",
+        "router_logits": "ca5808148940060dcc314c7463f75cb0cc232e757d45e13a4d6991f5050bac02",
+        "ids": "eff8b86b49b45218aac54fdbeebc9784fff79a095ec2c250dbb9cd20d45f59b6",
+        "weights": "9ed87d4b4426c64eec981f4f960eea6d766daee2e23376d9046423b629e1bbc2"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.00018310546875,
+          "mean_abs_diff": 2.4786160793155432e-05,
+          "relative_l2": 0.0042860157669888784,
+          "cosine_sim": 0.9999908150582444
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.000152587890625,
+          "mean_abs_diff": 3.351678606122732e-05,
+          "relative_l2": 0.005190968713054536,
+          "cosine_sim": 0.9999866082224014
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.00046332280100999657,
+          "mean_abs_diff": 2.5834896213968113e-05,
+          "relative_l2": 0.0037673842090538575,
+          "cosine_sim": 0.9999932572867676
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.00046332280100999657,
+          "mean_abs_diff": 1.7563011640485682e-05,
+          "relative_l2": 0.002710601522542485,
+          "cosine_sim": 0.9999964307603082
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.00046332280100999657,
+          "mean_abs_diff": 3.2497893465716435e-05,
+          "relative_l2": 0.004799375882414273,
+          "cosine_sim": 0.9999888350535485
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 1.0
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "T": 32,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "b689e3ee09e1dae1ed143bc8416451ff290cff0ab43bffc6639f335f706588fd",
+        "HF_PyTorch_BF16": "3d0152e79c89bcbfc4cbddb1bbb195962faa7348492815e69fca248f8d9aee4c",
+        "vLLM_vanilla": "08e1c23b68b09898f2c68afba79fc240ad578b225e5d086d030ac163690736b7",
+        "Ours_early_full": "81f008eb4f29872a449a43b315cd168ae58b3459e9211f5779b1fb346c971827",
+        "HF_same_kernel": "81f008eb4f29872a449a43b315cd168ae58b3459e9211f5779b1fb346c971827",
+        "hidden": "e09db65b33b0293bd6fdf7ac1ef92117601fc7ecebdc7abec74ee22d161e74ab",
+        "router_logits": "70dccf37c41c202aad4a2ebaaf3b5a960b47ac0eb9d72825783103f2f2ad7f20",
+        "ids": "16313e519c6b4a68d566628b189713c8f4f3a5a8281873b4e0672d5dce0676c4",
+        "weights": "dc77c3b26fe7de8bb38259e18a681cbaee11accc595a3807b30092d2f6f447cc"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 3.4839193546076785e-05,
+          "relative_l2": 0.004993213034064017,
+          "cosine_sim": 0.9999875446638641
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 4.515983815167601e-05,
+          "relative_l2": 0.005907137117937601,
+          "cosine_sim": 0.9999825755758651
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0005989444562048696,
+          "mean_abs_diff": 3.2008440941760646e-05,
+          "relative_l2": 0.0037827538209783537,
+          "cosine_sim": 0.9999928476918004
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0005989444562048696,
+          "mean_abs_diff": 2.1847150162307403e-05,
+          "relative_l2": 0.00264631955930704,
+          "cosine_sim": 0.999996498542741
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0012901169650799404,
+          "mean_abs_diff": 4.339628974746035e-05,
+          "relative_l2": 0.005299355925459644,
+          "cosine_sim": 0.9999859775407682
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 0.9999999999999999
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "T": 512,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "9bb0d9433884a802d7a3352006c48ea7c6915ac4539063b86bec23c2dc35559f",
+        "HF_PyTorch_BF16": "a6a89cc28fe29e5b2efabd0d133e2fe8d7f71c263ed84b23e60b1fdf763b6d52",
+        "vLLM_vanilla": "99121b1ac0c64fb76bd5bfafe4a3b2ac5b7ffe4e77221e465aa0d3faced1099e",
+        "Ours_early_full": "6c2de83132fe987a1cbe8a09bbb0de56ffd71b584c10c95866520fca71b45f39",
+        "HF_same_kernel": "6c2de83132fe987a1cbe8a09bbb0de56ffd71b584c10c95866520fca71b45f39",
+        "hidden": "dac7d694c6f131aec9bda6dc28ac7ebd919809e8b322330b09686501f2748c18",
+        "router_logits": "9354afc2e839298f768860fbb5eafc4e73a1b20050e883c7513c7724c39fc512",
+        "ids": "f6662695f6aa160f3e0389b27bbb03a2c21341d32074bf80e71f2dd660dc0637",
+        "weights": "84c32205bcbf58e24f2061f9d5a43116e18c6df753e644f212ff160663fbb047"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0009765625,
+          "mean_abs_diff": 4.068982082117145e-05,
+          "relative_l2": 0.005804103651946019,
+          "cosine_sim": 0.9999831595863355
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.00146484375,
+          "mean_abs_diff": 4.418598556021891e-05,
+          "relative_l2": 0.006192157631886871,
+          "cosine_sim": 0.9999808390352588
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0005932603147168758,
+          "mean_abs_diff": 2.999427262645836e-05,
+          "relative_l2": 0.003840542665469539,
+          "cosine_sim": 0.9999926285006572
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0006084962603926658,
+          "mean_abs_diff": 2.050576042135261e-05,
+          "relative_l2": 0.0026921555335071993,
+          "cosine_sim": 0.9999963765075535
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.0013864937233710323,
+          "mean_abs_diff": 4.2657553482860606e-05,
+          "relative_l2": 0.005568511864848671,
+          "cosine_sim": 0.9999845057639183
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 1.0000000000000002
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "T": 1,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "d163b96b760842aeeb6783364b67b07823c4b3ba98ec1d09018d7a9fed1ffa5c",
+        "HF_PyTorch_BF16": "844121b251b86666e640963f901cf097ce5dcd7b307a442954aa184266e66875",
+        "vLLM_vanilla": "ad8939c44a9bb3a746c7b9d1f6b298f8e7564c6b063b0f53aade1a090e354687",
+        "Ours_early_full": "8f28afe0e2d95a990b1693cf7ec7d58546bee981242859e01253150075fa80e1",
+        "HF_same_kernel": "8f28afe0e2d95a990b1693cf7ec7d58546bee981242859e01253150075fa80e1",
+        "hidden": "27b21a2d6d441431517c6fde3fe49db4d2f0e46011aa3ae09f1e63391c677abf",
+        "router_logits": "a96e034cb4a34ed1cd61cb028e27dc66ac4c0649c3ee1e1be60f920bb214a911",
+        "ids": "f6108824f6f94724417a01f79f9f775ba496aea7e40c5838db90467cf1e37880",
+        "weights": "c49888ecc08f0ef7a821f3de71938410af28ae0d4d0728b2fa4f6a44258ce9a6"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0078125,
+          "mean_abs_diff": 0.00026812823489308357,
+          "relative_l2": 0.0039057290433035857,
+          "cosine_sim": 0.999992417177418
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0078125,
+          "mean_abs_diff": 0.000341600039973855,
+          "relative_l2": 0.004235504724387186,
+          "cosine_sim": 0.9999910520538501
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.004256477313033136,
+          "mean_abs_diff": 0.00025516133562396976,
+          "relative_l2": 0.002658060270167932,
+          "cosine_sim": 0.9999965161698297
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.004021245527258799,
+          "mean_abs_diff": 0.0001859483702670952,
+          "relative_l2": 0.0021407579317969253,
+          "cosine_sim": 0.9999977883424034
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.011833745527258799,
+          "mean_abs_diff": 0.0003508120733867196,
+          "relative_l2": 0.004116218055570572,
+          "cosine_sim": 0.9999917227673463
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 1.0
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "T": 32,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "3fb011b50aade5a5bea4c13ff36861ba88cc869550d9c61890ab16b4a67cf8e9",
+        "HF_PyTorch_BF16": "3c4d20cd21f1fa2365be8979837c44424cbd606537a64145cbafcc340242ac79",
+        "vLLM_vanilla": "fd6e3386ce6b7ca44899de245f164163b1649fad4e8538bfe5ab51bfa1642eb8",
+        "Ours_early_full": "29ec98df10ca0e95e827376ce1fec8abeace55cfe011522d05e5262fcec4d513",
+        "HF_same_kernel": "29ec98df10ca0e95e827376ce1fec8abeace55cfe011522d05e5262fcec4d513",
+        "hidden": "a89f5a568e371f8a48c148a8d37b1f4fd86a2d43b2e23219aef79a3d58692852",
+        "router_logits": "36abb193e305226ca91c60925c42c325976c2c8c1184753e9ddef83bc143ff87",
+        "ids": "7b724e13f7874ed2b99f91fbdd003d3649df01661e523064f561c115644ad408",
+        "weights": "69bb11912fa381bbb17ff790e90e13f45bce4db31f3fef3b9977508c878010a9"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.03125,
+          "mean_abs_diff": 0.00028831858435296454,
+          "relative_l2": 0.003964337747250915,
+          "cosine_sim": 0.9999921581039056
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.03125,
+          "mean_abs_diff": 0.0003561427311069565,
+          "relative_l2": 0.004318410868338612,
+          "cosine_sim": 0.9999907481682114
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.018623661086547116,
+          "mean_abs_diff": 0.00025641861176178913,
+          "relative_l2": 0.0024503794492450755,
+          "cosine_sim": 0.9999970299670846
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.023539309190626412,
+          "mean_abs_diff": 0.00019154164730183018,
+          "relative_l2": 0.0021536317270998157,
+          "cosine_sim": 0.9999977273691911
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.025620337364247625,
+          "mean_abs_diff": 0.00035663018188235914,
+          "relative_l2": 0.003765903386027732,
+          "cosine_sim": 0.9999929108869123
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 1.0
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "T": 512,
+      "source": "HF sdpa pre-MoE, first T response prediction positions",
+      "sha256": {
+        "HF_FP64_Oracle": "120c179e747fca03531caefe299b84feb402ee7761245fec5cd988790424a880",
+        "HF_PyTorch_BF16": "cf17e869bcf2c49a8062e698e6b40995d804911129abbee9d35783057f4e17d3",
+        "vLLM_vanilla": "2f3bf6531dda5d379f5f37de5536eee5ee7c6ee2f56d4df54f37ec62d72233b9",
+        "Ours_early_full": "04ac1989a03b074a41cd2cadbdab7232b880d57f0f2249e57044ef8b77e39ca9",
+        "HF_same_kernel": "04ac1989a03b074a41cd2cadbdab7232b880d57f0f2249e57044ef8b77e39ca9",
+        "hidden": "3756342daf9db39b86d57b33b22b6cdca2eb594ea5883aa8dc374cfc1188cd20",
+        "router_logits": "1054633633e80647088af2b53fbbe42ee8e8df4de0821f9313e92c2c575593f3",
+        "ids": "7e4b5630514686e349fcf5ad8177ba51a1330fd4e9f3a1f488f076689e53a1c0",
+        "weights": "aa73377912d2c6ed1aa32e3520e8fd29e54b37998a7f50d94d8ba5081cf56ab9"
+      },
+      "shared_topk_exact": true,
+      "topk_weight_dtype": "torch.bfloat16",
+      "same_kernel_bitwise": true,
+      "comparisons": {
+        "vLLM_vanilla vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.03125,
+          "mean_abs_diff": 0.0003573895504587199,
+          "relative_l2": 0.004567433227963578,
+          "cosine_sim": 0.9999895692394626
+        },
+        "Ours_early_full vs HF_PyTorch_BF16": {
+          "max_abs_diff": 0.0625,
+          "mean_abs_diff": 0.0004019949425355662,
+          "relative_l2": 0.004836999403627596,
+          "cosine_sim": 0.9999883097592002
+        },
+        "vLLM_vanilla vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.020999793233475117,
+          "mean_abs_diff": 0.0002752301263847247,
+          "relative_l2": 0.0027485319727983486,
+          "cosine_sim": 0.9999962284549846
+        },
+        "Ours_early_full vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.02223872388675474,
+          "mean_abs_diff": 0.0001995781733777584,
+          "relative_l2": 0.0021971009687073153,
+          "cosine_sim": 0.9999975864469124
+        },
+        "HF_PyTorch_BF16 vs HF_FP64_Oracle": {
+          "max_abs_diff": 0.04493079362024144,
+          "mean_abs_diff": 0.0003971506170432356,
+          "relative_l2": 0.0043293163667195555,
+          "cosine_sim": 0.9999906331080342
+        },
+        "HF_same_kernel vs Ours_early_full": {
+          "max_abs_diff": 0.0,
+          "mean_abs_diff": 0.0,
+          "relative_l2": 0.0,
+          "cosine_sim": 0.9999999999999999
+        }
+      }
+    }
+  ],
+  "e2e_7b_alignment": {
+    "count": 512,
+    "pairs": {
+      "Train_HF_sdpa vs Infer_vanilla": {
+        "count": 512,
+        "abs_logprob_diff": {
+          "mean": 0.017903261218265243,
+          "p95": 0.062244445085525506,
+          "p99": 0.11488188743591303,
+          "max": 0.16432428359985352
+        },
+        "abs_ratio_minus_one": {
+          "mean": 0.01780519309870123,
+          "p95": 0.060604105374767916,
+          "p99": 0.10852774540201657,
+          "max": 0.16159172433078872
+        },
+        "ratio_gt_005_rate": 0.09765625,
+        "ratio_gt_020_rate": 0.0,
+        "top1_agree_rate": 0.990234375,
+        "kl_left_to_right_nats": {
+          "mean": 0.0008661585478330258,
+          "p95": 0.0028076347691571367,
+          "p99": 0.006557609451142867,
+          "max": 0.025615977534635445
+        }
+      },
+      "Train_HF_sdpa vs Infer_vanilla_bi": {
+        "count": 512,
+        "abs_logprob_diff": {
+          "mean": 0.017815930144962522,
+          "p95": 0.062256705760955794,
+          "p99": 0.124112728834152,
+          "max": 0.21815061569213867
+        },
+        "abs_ratio_minus_one": {
+          "mean": 0.017731438877896154,
+          "p95": 0.0623129126881705,
+          "p99": 0.11893155958777327,
+          "max": 0.19783186512737103
+        },
+        "ratio_gt_005_rate": 0.08203125,
+        "ratio_gt_020_rate": 0.0,
+        "top1_agree_rate": 0.994140625,
+        "kl_left_to_right_nats": {
+          "mean": 0.0009444302640601213,
+          "p95": 0.0034684477288751485,
+          "p99": 0.009842033347357693,
+          "max": 0.01858992572630905
+        }
+      },
+      "Train_HF_sdpa vs Infer_early_full_bi": {
+        "count": 512,
+        "abs_logprob_diff": {
+          "mean": 0.017482702699453512,
+          "p95": 0.06319767832756042,
+          "p99": 0.1078903973102569,
+          "max": 0.19802165031433105
+        },
+        "abs_ratio_minus_one": {
+          "mean": 0.017410454657597864,
+          "p95": 0.062052203767700265,
+          "p99": 0.10227324886851873,
+          "max": 0.17964790793509003
+        },
+        "ratio_gt_005_rate": 0.09375,
+        "ratio_gt_020_rate": 0.0,
+        "top1_agree_rate": 0.994140625,
+        "kl_left_to_right_nats": {
+          "mean": 0.000862444568459943,
+          "p95": 0.002577165069687214,
+          "p99": 0.005883588771319559,
+          "max": 0.02831745409539821
+        }
+      },
+      "Train_HF_our_moe_sdpa vs Infer_early_full_bi": {
+        "count": 512,
+        "abs_logprob_diff": {
+          "mean": 0.015018507011888005,
+          "p95": 0.05804753601551049,
+          "p99": 0.10353788137435907,
+          "max": 0.2923400402069092
+        },
+        "abs_ratio_minus_one": {
+          "mean": 0.014967236748060869,
+          "p95": 0.05859406753031185,
+          "p99": 0.10284822950053472,
+          "max": 0.2534853521855911
+        },
+        "ratio_gt_005_rate": 0.068359375,
+        "ratio_gt_020_rate": 0.001953125,
+        "top1_agree_rate": 0.990234375,
+        "kl_left_to_right_nats": {
+          "mean": 0.0008057050802904398,
+          "p95": 0.0025821946881239106,
+          "p99": 0.007840783305937182,
+          "max": 0.020606083484854702
+        }
+      },
+      "Train_HF_sdpa vs Train_HF_eager": {
+        "count": 512,
+        "abs_logprob_diff": {
+          "mean": 0.019510760981461317,
+          "p95": 0.07636132538318632,
+          "p99": 0.14635268807411186,
+          "max": 0.22897768020629883
+        },
+        "abs_ratio_minus_one": {
+          "mean": 0.019523681629866747,
+          "p95": 0.07517186567272754,
+          "p99": 0.1576057942755765,
+          "max": 0.25731397570810133
+        },
+        "ratio_gt_005_rate": 0.09765625,
+        "ratio_gt_020_rate": 0.005859375,
+        "top1_agree_rate": 0.98828125,
+        "kl_left_to_right_nats": {
+          "mean": 0.0009846854856647433,
+          "p95": 0.0035349713315423973,
+          "p99": 0.009102995350292228,
+          "max": 0.014609898593871976
+        }
+      },
+      "Train_HF_sdpa vs Train_HF_our_moe_sdpa": {
+        "count": 512,
+        "abs_logprob_diff": {
+          "mean": 0.016598296390299083,
+          "p95": 0.060498157143592836,
+          "p99": 0.08626539826393123,
+          "max": 0.15538322925567627
+        },
+        "abs_ratio_minus_one": {
+          "mean": 0.01653686618686952,
+          "p95": 0.060193184503005315,
+          "p99": 0.0827687555354955,
+          "max": 0.14391296298687323
+        },
+        "ratio_gt_005_rate": 0.080078125,
+        "ratio_gt_020_rate": 0.0,
+        "top1_agree_rate": 0.98828125,
+        "kl_left_to_right_nats": {
+          "mean": 0.0008128944081897486,
+          "p95": 0.002391773079237712,
+          "p99": 0.006796184504093354,
+          "max": 0.022495279136175744
+        }
+      }
+    },
+    "ratio": "exp(logprob_left - logprob_right)",
+    "kl": "KL(left || right), FP64 log_softmax over 50304 logits, nats",
+    "b1_vs_b8": {
+      "Infer_vanilla_bi": {
+        "count": 512,
+        "max_abs_diff": 0.0,
+        "unequal": 0,
+        "top1_changes": 0
+      },
+      "Infer_early_full_bi": {
+        "count": 512,
+        "max_abs_diff": 0.0,
+        "unequal": 0,
+        "top1_changes": 0
+      }
+    },
+    "top8_set_flips": [
+      {
+        "layer": 0,
+        "count": 0,
+        "rate": 0.0
+      },
+      {
+        "layer": 1,
+        "count": 14,
+        "rate": 0.02734375
+      },
+      {
+        "layer": 2,
+        "count": 12,
+        "rate": 0.0234375
+      },
+      {
+        "layer": 3,
+        "count": 26,
+        "rate": 0.05078125
+      },
+      {
+        "layer": 4,
+        "count": 25,
+        "rate": 0.048828125
+      },
+      {
+        "layer": 5,
+        "count": 38,
+        "rate": 0.07421875
+      },
+      {
+        "layer": 6,
+        "count": 27,
+        "rate": 0.052734375
+      },
+      {
+        "layer": 7,
+        "count": 39,
+        "rate": 0.076171875
+      },
+      {
+        "layer": 8,
+        "count": 36,
+        "rate": 0.0703125
+      },
+      {
+        "layer": 9,
+        "count": 31,
+        "rate": 0.060546875
+      },
+      {
+        "layer": 10,
+        "count": 22,
+        "rate": 0.04296875
+      },
+      {
+        "layer": 11,
+        "count": 19,
+        "rate": 0.037109375
+      },
+      {
+        "layer": 12,
+        "count": 24,
+        "rate": 0.046875
+      },
+      {
+        "layer": 13,
+        "count": 26,
+        "rate": 0.05078125
+      },
+      {
+        "layer": 14,
+        "count": 21,
+        "rate": 0.041015625
+      },
+      {
+        "layer": 15,
+        "count": 25,
+        "rate": 0.048828125
+      }
+    ],
+    "top8_overall_rate": 0.0469970703125,
+    "checks": {
+      "Train_HF_sdpa": {
+        "logprob_vs_fp64_max_abs": 5.345453384375531e-07,
+        "logits_sha256": "7845cda6976145176e7c9cc9704a2bae908cd93884321f40cc4a51fa8025daad",
+        "target_is_top1_rate": 0.994140625
+      },
+      "Train_HF_eager": {
+        "logprob_vs_fp64_max_abs": 5.50406392177058e-07,
+        "logits_sha256": "821cf293f7bf8f723084e1d1780d4f3546c0558edf6bca239c4df76bad9cd7f3",
+        "target_is_top1_rate": 0.990234375
+      },
+      "Train_HF_our_moe_sdpa": {
+        "logprob_vs_fp64_max_abs": 5.220462928889891e-07,
+        "logits_sha256": "cef454f63da5a9e8ceb29a514b89223dbac1d8fe8d3d90bf6ab8a043061c7e70",
+        "target_is_top1_rate": 0.990234375
+      },
+      "Infer_vanilla": {
+        "logprob_vs_fp64_max_abs": 6.471509925165542e-07,
+        "logits_sha256": "9831c5a3e49b673d8734843df29c82aaffc28e1fe6c760cb37bb9625077cbfb3",
+        "target_is_top1_rate": 0.99609375
+      },
+      "Infer_vanilla_bi": {
+        "logprob_vs_fp64_max_abs": 6.873957295290903e-07,
+        "logits_sha256": "90c974bec4a3122c56abdac141afb93c48259a07b1a78bde3ee827019fb9ba44",
+        "target_is_top1_rate": 0.9921875
+      },
+      "Infer_early_full_bi": {
+        "logprob_vs_fp64_max_abs": 6.956476611757675e-07,
+        "logits_sha256": "b9d93dbcc8d097e6e53377a60be050781520f4fbd841b381070bc80a03cad6bb",
+        "target_is_top1_rate": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "time": "2026-12-18T17:29:43+08:00",
+  "elapsed_s": 1247.5324013233185,
+  "worker_total_s": 1190.0063232630055,
+  "last_worker": "2026-12-18T17:28:46+08:00",
+  "gpu": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:29:43.494, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 0 %, 30, 210 MHz, 405 MHz, 20.92 W, 450.00 W\n",
+  "compute_pids": "",
+  "head": "f53675c86caccdd076e5225d8dfaaac7e45a1d21",
+  "git_status": "## HEAD (no branch)\n?? docs/evidence/w8_snapshots/\n?? docs/evidence/w8_v0_l1_l2_4090.json\n?? docs/evidence/w8_v0_l3_4090.json\n",
+  "unchanged": true,
+  "snapshot_matches": 140,
+  "versions": {
+    "torch": "2.13.0",
+    "triton": "3.7.1",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "numpy": "2.4.6"
+  },
+  "raw_excluded": [
+    "stages/A1/layer8_T1.json.gz",
+    "stages/A1/layer8_T32.json.gz",
+    "stages/A1/layer8_T512.json.gz",
+    "stages/B1_early_full/post_steady.json.gz",
+    "stages/B1_early_full_bi/post_steady.json.gz",
+    "stages/B1_fast/post_steady.json.gz",
+    "stages/B1_vanilla/post_steady.json.gz",
+    "stages/B1_vanilla_bi/post_steady.json.gz",
+    "stages/B2_early_full/post_steady.json.gz",
+    "stages/B2_early_full_bi/post_steady.json.gz",
+    "stages/B2_fast/post_steady.json.gz",
+    "stages/B2_vanilla/post_steady.json.gz",
+    "stages/B2_vanilla_bi/post_steady.json.gz",
+    "stages/Infer_early_full_bi/logits.f32",
+    "stages/Infer_vanilla/logits.f32",
+    "stages/Infer_vanilla_bi/logits.f32",
+    "stages/Train_HF_eager/logits.f32",
+    "stages/Train_HF_our_moe_sdpa/logits.f32",
+    "stages/Train_HF_sdpa/logits.f32"
+  ]
+}

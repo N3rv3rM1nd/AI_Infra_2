@@ -102,6 +102,13 @@ OlmoeMoE.forward
 3. **CUDA Graph 真实捕获与原地重放铁证**：在 `enforce_eager=False` 下，`fast` 与 `full` 在 `load` 阶段均被捕获调用 592 次（含 112 次 `T=1` Decode 图捕获），而真正 `generate` 阶段仅触发 16 次 Prefill Python 调用、`decode_calls = 0`——证明所有 Decode step 均在 **CUDA Graph 内原地重放**，零 Python fallback；路径 B 生成延迟从 Eager `1.3450s` 降至 `0.6832s`（`1.97×` `[非正式]`）。
 4. **W8 性能攻坚方向明确**：当前 `full`（`0.6832s`）与 `fast`（`0.5217s`）相对 `vanilla`（`0.3182s`）在 Decode 阶段仍有明显差距——根因在于 `T` 较小时（Decode `T=1..8`）显式 `build_gpu_layout + permute_rows + 2×grouped_gemm_fwd + combine` 的多 kernel 发射与读访存开销高于 vLLM 融合单 kernel。W8 将针对性做推理态 Decode/Prefill 专项优化与独占 4090 正式基准。
 
+### 4.4 W8 6-Kernel 融合升级与独占 4090 正式基准
+
+在 W7 打通路径 B（16 kernel/层）后，W8 在 `CustomFullTritonExperts` 中完成了三阶段融合优化（详情与完整表格见 `docs/experiments.md` §5 与 `docs/evidence/w8_4090/FINAL_W8_SUMMARY.md`）：
+- **6-Kernel 全融合执行链**：`StaticLayoutWorkspace` + 3-Kernel 零 `memset` Layout（紧致 `min(E, T*K)` 上界，自适应 `eff_b = 16/32/64/128`）→ `grouped_gemm_swiglu_fwd`（融合间接 Gather + Dual-Tile 纯 FP32 SwiGLU，`workspace1/2` 瘦身为 `(M_cap, I)` 与 `(M_cap, H)`）→ `grouped_gemm_fwd`（`GEMM2`）→ `combine_tokens_v2`；
+- **BI 环境变量导入顺序硬约束**：开启 `VLLM_BATCH_INVARIANT=1` 时，必须在 Python `import vllm`（含 `import adapters.vllm_moe_adapter`）**之前**同时设置 `VLLM_USE_BREAKABLE_CUDAGRAPH=1`，否则 vLLM 注意力后端会在 import 时静态绑定至非断点图路径（`attention_in_graph=16`），导致跨 batch 漂移；正确绑定后（`attention_in_graph=0`, `16 breaks`）在 512 个响应位置上严格 `0.0` 漂移；
+- **独占 RTX 4090 7B 端到端结果**：`BI=0` 下 Decode 基本打平 `vanilla`（`-0.27% / -2.21%`）、**Prefill 反超 `+14.36%`**；`BI=1` 下同等 `0.0` 漂移 **Decode 反超官方 BI `+23.37%`（B1）与 `+48.85%`（B8）**。
+
 ---
 
 ## 5. 复现命令

@@ -9,10 +9,10 @@ from ops.triton.combine import combine_contiguous
 import vllm.model_executor.layers.fused_moe.modular_kernel as mk
 from vllm.model_executor.layers.fused_moe.activation import MoEActivation
 from vllm.model_executor.layers.fused_moe.topk_weight_and_reduce import TopKWeightAndReduceNoOP
-from ops.triton.pipeline import build_gpu_layout
+from ops.triton.pipeline import StaticLayoutWorkspace, build_gpu_layout, build_gpu_layout_fast
 from ops.triton.scan_align import max_blocks
 from ops.triton.permute import permute_rows
-from ops.triton.grouped_gemm import grouped_gemm_fwd
+from ops.triton.grouped_gemm import grouped_gemm_fwd, grouped_gemm_swiglu_fwd
 from ops.triton.combine import combine_tokens_v2
 from ops.triton.scan_align import max_blocks
 
@@ -166,6 +166,7 @@ class CustomFullTritonExperts(mk.FusedMoEExpertsModular):
     def __init__(self, moe_config, quant_config, block_size: int = 16):
         super().__init__(moe_config, quant_config)
         self.block_size = block_size
+        self._layout_ws = StaticLayoutWorkspace()
 
     @staticmethod
     def activation_format() -> mk.FusedMoEActivationFormat:
@@ -214,10 +215,12 @@ class CustomFullTritonExperts(mk.FusedMoEExpertsModular):
 
         # 上游M_cap计算是按照乘以self.block_size来的？ 对齐
         # 直接导入scan_align中函数来计算？
-        max_m_cap = max_blocks(M, topk, local_num_experts, self.block_size) * self.block_size
+        # 1221 配合下游动态选择配置
+        ws_b = max(self.block_size, 128 if M >= 640 else (64 if M > 96 else (32 if M > 32 else 16)))
+        max_m_cap = max_blocks(M, topk, local_num_experts, ws_b) * ws_b
 
-        workspace1 = (max_m_cap, max(activation_out_dim, K))
-        workspace2 = (max_m_cap, max(N, K))
+        workspace1 = (max_m_cap, activation_out_dim)
+        workspace2 = (max_m_cap, K)
         output = (M, K)
         return (workspace1, workspace2, output)
 
@@ -285,23 +288,18 @@ class CustomFullTritonExperts(mk.FusedMoEExpertsModular):
         elif T > 1:
             _STATS["prefill_calls"] += 1
 
-        layout = build_gpu_layout(topk_ids, self.block_size, E)
+        eff_b = 16 if T <= 32 else (32 if T <= 96 else (64 if T < 640 else 128))
+        layout = build_gpu_layout_fast(topk_ids, eff_b, E, ws=self._layout_ws)
         M_cap = layout.perm.shape[0]
         
-        Xp = workspace13.view(-1)[: M_cap * H].view(M_cap, H)
-        permute_rows(hidden_states, layout.perm, top_k_num, out=Xp, tk_pad_tensor=layout.tk_pad)
-
-        gate_up = workspace2.view(-1)[: M_cap * N].view(M_cap, N)
-        grouped_gemm_fwd(Xp, w1.transpose(1, 2), layout.block_to_expert,
-                         layout.tk_pad, layout.block_size, c=gate_up) 
-        # w1按照E N H存储 按照归约维最后一个维度进行存储 访存最优解
-
         act_out = workspace13.view(-1)[: M_cap * I].view(M_cap, I)
-        self.activation(activation, act_out, gate_up)
+        grouped_gemm_swiglu_fwd(hidden_states, w1.transpose(1, 2), layout.block_to_expert,
+                                layout.tk_pad, layout.block_size,
+                                c=act_out, perm=layout.perm, top_k=top_k_num)
 
         Zp = workspace2.view(-1)[: M_cap * H].view(M_cap, H)
         grouped_gemm_fwd(act_out, w2.transpose(1, 2), layout.block_to_expert, 
-                         layout.tk_pad, self.block_size, c=Zp)
+                         layout.tk_pad, layout.block_size, c=Zp)
 
         if apply_router_weight_on_input: 
             weights = torch.ones_like(topk_weights)

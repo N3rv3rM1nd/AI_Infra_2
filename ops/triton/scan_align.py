@@ -108,7 +108,11 @@ def max_blocks(T: int, K: int, E: int, block_size: int) -> int:
 
     调用方预分配buffer时用这个函数, 避免自己复制一遍capacity公式.
     """
-    capacity = T * K + E * (block_size - 1)
+    '''
+    1219: 在小T场景下Eactive < E 造成大量空间浪费 导致多个空grid发射kernel
+    '''
+    E_active = min(E, T * K)
+    capacity = T * K + E_active * (block_size - 1)
     return triton.cdiv(capacity, block_size)
 
 

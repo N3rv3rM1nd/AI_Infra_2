@@ -37,7 +37,7 @@ def kernel_build_perm(
 
     tl.store(perm_ptr + r + off, tk_idx, mask=write_ok)
     pos_val = tl.where(write_ok, r + off, -1) # 无效槽的pos写入-1 下游combine直接跳过
-    tl.store(pos_ptr + tk_idx, pos_val, mask=write_ok)
+    tl.store(pos_ptr + tk_idx, pos_val, mask=mask_tk) # 上游改用empty初始化pos 下游应该保证每个位置都写入正确的值
 
 def build_perm(e_ids: torch.Tensor, off: torch.Tensor, cnt: torch.Tensor, 
                tk_pad: torch.Tensor, n_rows_max: int, perm: torch.Tensor | None = None, 

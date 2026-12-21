@@ -1,0 +1,3201 @@
+{
+  "accepted": true,
+  "unit": "tok/s",
+  "columns": [
+    "decode_b1",
+    "decode_b8",
+    "prefill_b4_input"
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "name": "vanilla",
+      "throughput": [
+        224.48735418909237,
+        827.9893821841315,
+        22598.89615328387
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B1_vanilla",
+        "mode": "vanilla",
+        "started": "2026-12-18T17:08:56+08:00",
+        "ended": "2026-12-18T17:10:13+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 77.13799424600074,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:08:56.018, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 0 %, 29, 210 MHz, 405 MHz, 20.78 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:10:13.157, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 11 %, 36, 2520 MHz, 10501 MHz, 56.76 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "vanilla",
+        "vllm_batch_invariant_env": false,
+        "enforce_eager": false,
+        "load_and_capture_s": 33.917,
+        "jit_warmup_s": 0.292,
+        "decode_b1": {
+          "median_s": 0.5702,
+          "all_s": [
+            0.569,
+            0.5703,
+            0.57,
+            0.5702,
+            0.5704
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 224.49,
+          "approx_tpot_ms": 4.455
+        },
+        "decode_b8": {
+          "median_s": 1.2367,
+          "all_s": [
+            1.2367,
+            1.2379,
+            1.2352,
+            1.2354,
+            1.2395
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 827.99,
+          "approx_step_ms": 9.662
+        },
+        "prefill_b4": {
+          "median_s": 0.0805,
+          "all_s": [
+            0.0873,
+            0.0908,
+            0.0795,
+            0.0805,
+            0.0793
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 22598.9
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.6569955348968506,
+          "batched_logprob": -2.6526687145233154,
+          "batched_top1_logprob": -2.6526687145233154,
+          "abs_logprob_drift_B1_vs_B8": 0.004326820373535156
+        },
+        "raw_seconds": [
+          [
+            0.5690416649995313,
+            0.5702644289995078,
+            0.5699651260001701,
+            0.5701880199994775,
+            0.5703675609984202
+          ],
+          [
+            1.236730835000344,
+            1.237900639000145,
+            1.2352172179998888,
+            1.235356580997177,
+            1.2395064319971425
+          ],
+          [
+            0.08733696499984944,
+            0.09081428699937533,
+            0.07951920499908738,
+            0.0805349069996737,
+            0.07930241500071133
+          ]
+        ],
+        "stats_after_load": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "stats_steady": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.4763590097427368,
+              -0.6998497247695923,
+              -0.9451168179512024,
+              -0.3131360709667206,
+              -1.4856127500534058,
+              -1.649820327758789,
+              -0.11111309379339218,
+              -1.8854280710220337,
+              -0.5618753433227539,
+              -0.4465598165988922,
+              -0.22128741443157196,
+              -0.029387468472123146,
+              -0.7421444654464722,
+              -0.2143779844045639,
+              -0.0013985387049615383,
+              -0.03312429040670395,
+              -0.06051275506615639,
+              -0.15032222867012024,
+              -0.01771567203104496,
+              -0.5119169354438782,
+              -0.058865733444690704,
+              -0.0290690865367651,
+              -1.982704520225525,
+              -0.4954053461551666
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7380789518356323,
+              -0.8685214519500732,
+              -0.036085374653339386,
+              -1.010862112045288,
+              -0.21340611577033997,
+              -0.5796187520027161,
+              -0.1611182540655136,
+              -0.08644968271255493,
+              -0.03783218562602997,
+              -0.060820385813713074,
+              -0.03868592530488968,
+              -0.02700640819966793,
+              -0.443637877702713,
+              -0.001341872732155025,
+              -0.013540566898882389,
+              -0.009996587410569191,
+              -0.006065414287149906,
+              -0.005188570823520422,
+              -0.011903680860996246,
+              -0.001312705222517252,
+              -0.0039409128949046135,
+              -0.08236364275217056,
+              -1.1494128704071045,
+              -0.13038012385368347
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.606213331222534,
+              -1.5426274538040161,
+              -2.397275447845459,
+              -0.020964108407497406,
+              -1.4553319215774536,
+              -3.2252285480499268,
+              -2.9308524131774902,
+              -0.8158243298530579,
+              -1.3826123476028442,
+              -1.0917222499847412,
+              -0.010801066644489765,
+              -0.7539573907852173,
+              -0.463644802570343,
+              -1.8841686248779297,
+              -1.5382449626922607,
+              -1.5410534143447876,
+              -0.22360864281654358,
+              -0.3241998255252838,
+              -1.586360216140747,
+              -0.3354998528957367,
+              -1.4812227487564087,
+              -1.1368706226348877,
+              -0.0012357940431684256,
+              -0.593846321105957
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {},
+          "breaks": 0,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 1,
+      "name": "fast",
+      "throughput": [
+        223.63408125073033,
+        819.7900816206757,
+        23600.698077052733
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B1_fast",
+        "mode": "fast",
+        "started": "2026-12-18T17:10:13+08:00",
+        "ended": "2026-12-18T17:11:29+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 76.21614303099705,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:10:13.207, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 11 %, 36, 2520 MHz, 10501 MHz, 56.76 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:11:29.423, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 10 %, 38, 2520 MHz, 10501 MHz, 58.49 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "fast",
+        "vllm_batch_invariant_env": false,
+        "enforce_eager": false,
+        "load_and_capture_s": 33.49,
+        "jit_warmup_s": 0.288,
+        "decode_b1": {
+          "median_s": 0.5724,
+          "all_s": [
+            0.5802,
+            0.5787,
+            0.5724,
+            0.5635,
+            0.5604
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 223.63,
+          "approx_tpot_ms": 4.472
+        },
+        "decode_b8": {
+          "median_s": 1.2491,
+          "all_s": [
+            1.2499,
+            1.2488,
+            1.2491,
+            1.2491,
+            1.2492
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 819.79,
+          "approx_step_ms": 9.759
+        },
+        "prefill_b4": {
+          "median_s": 0.0771,
+          "all_s": [
+            0.0766,
+            0.0767,
+            0.0771,
+            0.0781,
+            0.0864
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 23600.7
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.6550509929656982,
+          "batched_logprob": -2.603181838989258,
+          "batched_top1_logprob": -2.603181838989258,
+          "abs_logprob_drift_B1_vs_B8": 0.05186915397644043
+        },
+        "raw_seconds": [
+          [
+            0.5801948000007542,
+            0.5787421019995236,
+            0.5723635649992502,
+            0.5634881779988063,
+            0.5603742659986892
+          ],
+          [
+            1.2498626969972975,
+            1.2488083709977218,
+            1.2490776470003766,
+            1.2491002550013945,
+            1.2492281929989986
+          ],
+          [
+            0.07656571199913742,
+            0.07672404599725269,
+            0.07711636300155078,
+            0.07807979099743534,
+            0.08641047100172727
+          ]
+        ],
+        "stats_after_load": {
+          "mode": "fast",
+          "patched_count": 16,
+          "call_count": 752,
+          "decode_calls": 112,
+          "prefill_calls": 640
+        },
+        "stats_steady": {
+          "mode": "fast",
+          "patched_count": 16,
+          "call_count": 176,
+          "decode_calls": 0,
+          "prefill_calls": 176
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.49238157272338867,
+              -0.7193027138710022,
+              -0.9315980076789856,
+              -0.3119659423828125,
+              -1.50304114818573,
+              -1.6898432970046997,
+              -0.11047765612602234,
+              -1.942231297492981,
+              -0.574508786201477,
+              -0.4464547038078308,
+              -0.2102765440940857,
+              -0.02936663292348385,
+              -0.7420099377632141,
+              -0.21440203487873077,
+              -0.0012217445764690638,
+              -0.03272530063986778,
+              -0.05765383690595627,
+              -0.1503974050283432,
+              -0.0171947218477726,
+              -0.5236780643463135,
+              -0.061789557337760925,
+              -0.02928582951426506,
+              -1.9690803289413452,
+              -0.49827611446380615
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.752482533454895,
+              -0.8151222467422485,
+              -0.03163444995880127,
+              -1.0501633882522583,
+              -0.21339377760887146,
+              -0.5794508457183838,
+              -0.14473982155323029,
+              -0.09072085469961166,
+              -0.03774804621934891,
+              -0.06250070035457611,
+              -0.03437674418091774,
+              -0.027206776663661003,
+              -0.44359442591667175,
+              -0.001369253732264042,
+              -0.013529511168599129,
+              -0.00998761784285307,
+              -0.005650737322866917,
+              -0.005099029745906591,
+              -0.010324403643608093,
+              -0.0014828173443675041,
+              -0.0039001840632408857,
+              -0.09145252406597137,
+              -1.2141270637512207,
+              -0.1264842301607132
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.6600146293640137,
+              -1.535188913345337,
+              -2.336942672729492,
+              -0.02440376952290535,
+              -1.4590717554092407,
+              -3.2709121704101562,
+              -2.913547992706299,
+              -0.8038753271102905,
+              -1.3615059852600098,
+              -1.16610586643219,
+              -0.011567780748009682,
+              -0.7428094148635864,
+              -0.46040403842926025,
+              -1.8928892612457275,
+              -1.5359601974487305,
+              -1.5045363903045654,
+              -0.21935468912124634,
+              -0.3127802908420563,
+              -1.5795538425445557,
+              -0.33688920736312866,
+              -1.4385695457458496,
+              -1.1220754384994507,
+              -0.0013772298116236925,
+              -0.587760865688324
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {},
+          "breaks": 0,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 1,
+      "name": "early_full",
+      "throughput": [
+        226.47141054276585,
+        809.2270585389923,
+        26171.607604526598
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B1_early_full",
+        "mode": "early_full",
+        "started": "2026-12-18T17:11:29+08:00",
+        "ended": "2026-12-18T17:12:45+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 76.18018157500046,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:11:29.478, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 10 %, 38, 2520 MHz, 10501 MHz, 58.49 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:12:45.662, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 10 %, 39, 2520 MHz, 10501 MHz, 58.39 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "full",
+        "vllm_batch_invariant_env": false,
+        "enforce_eager": false,
+        "load_and_capture_s": 32.739,
+        "jit_warmup_s": 0.287,
+        "decode_b1": {
+          "median_s": 0.5652,
+          "all_s": [
+            0.5672,
+            0.5652,
+            0.565,
+            0.5665,
+            0.5651
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 226.47,
+          "approx_tpot_ms": 4.416
+        },
+        "decode_b8": {
+          "median_s": 1.2654,
+          "all_s": [
+            1.2645,
+            1.2653,
+            1.2654,
+            1.266,
+            1.2668
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 809.23,
+          "approx_step_ms": 9.886
+        },
+        "prefill_b4": {
+          "median_s": 0.0695,
+          "all_s": [
+            0.0705,
+            0.0695,
+            0.0695,
+            0.0687,
+            0.0703
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 26171.61
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.660207748413086,
+          "batched_logprob": -2.62854266166687,
+          "batched_top1_logprob": -2.62854266166687,
+          "abs_logprob_drift_B1_vs_B8": 0.03166508674621582
+        },
+        "raw_seconds": [
+          [
+            0.5671804789999442,
+            0.565192752997973,
+            0.5649630459993205,
+            0.5665396119984507,
+            0.5651181860012002
+          ],
+          [
+            1.264538651001203,
+            1.2653104099990742,
+            1.265405042002385,
+            1.2660158639992005,
+            1.2667609179989086
+          ],
+          [
+            0.07047591299851774,
+            0.06948610200197436,
+            0.06954100900111371,
+            0.06873040200298419,
+            0.07032438099849969
+          ]
+        ],
+        "stats_after_load": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 752,
+          "decode_calls": 112,
+          "prefill_calls": 640
+        },
+        "stats_steady": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 176,
+          "decode_calls": 0,
+          "prefill_calls": 176
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.49963152408599854,
+              -0.7207406759262085,
+              -0.9406918287277222,
+              -0.314226359128952,
+              -1.5031236410140991,
+              -1.6437960863113403,
+              -0.11042887717485428,
+              -1.9386799335479736,
+              -0.5780253410339355,
+              -0.4457104802131653,
+              -0.2099214792251587,
+              -0.02935679256916046,
+              -0.7419416308403015,
+              -0.22852882742881775,
+              -0.0012072187382727861,
+              -0.03091810829937458,
+              -0.05877592787146568,
+              -0.1503618210554123,
+              -0.01766226626932621,
+              -0.5154033899307251,
+              -0.06366267055273056,
+              -0.029117949306964874,
+              -1.9852864742279053,
+              -0.526779294013977
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7469632029533386,
+              -0.8872687816619873,
+              -0.03188931941986084,
+              -1.08308744430542,
+              -0.21342970430850983,
+              -0.5796306729316711,
+              -0.14381779730319977,
+              -0.09582765400409698,
+              -0.03563844785094261,
+              -0.06061003729701042,
+              -0.03445552662014961,
+              -0.027567734941840172,
+              -0.49021613597869873,
+              -0.0013709203340113163,
+              -0.012840800918638706,
+              -0.009989388287067413,
+              -0.005375573877245188,
+              -0.005251185968518257,
+              -0.011392422020435333,
+              -0.0016260033007711172,
+              -0.004034950863569975,
+              -0.0826166570186615,
+              -1.2147630453109741,
+              -0.14127856492996216
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.605870246887207,
+              -1.5631197690963745,
+              -2.3452396392822266,
+              -0.023303097113966942,
+              -1.4560654163360596,
+              -3.268465757369995,
+              -2.920907735824585,
+              -0.8045949935913086,
+              -1.3494290113449097,
+              -1.1692999601364136,
+              -0.010733255185186863,
+              -0.7420887351036072,
+              -0.46442747116088867,
+              -1.8940579891204834,
+              -1.5398242473602295,
+              -1.5101327896118164,
+              -0.21834950149059296,
+              -0.31745049357414246,
+              -1.592276930809021,
+              -0.3387300372123718,
+              -1.4758567810058594,
+              -1.1263296604156494,
+              -0.0012954423436895013,
+              -0.583811342716217
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {},
+          "breaks": 0,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 1,
+      "name": "vanilla_bi",
+      "throughput": [
+        148.04153733729703,
+        448.6945035143343,
+        20500.285129134805
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B1_vanilla_bi",
+        "mode": "vanilla_bi",
+        "started": "2026-12-18T17:12:45+08:00",
+        "ended": "2026-12-18T17:14:06+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 81.0782731060026,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:12:45.710, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 0 %, 39, 2520 MHz, 10501 MHz, 58.57 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:14:06.789, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 47 %, 41, 2520 MHz, 10501 MHz, 59.67 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "vanilla_bi",
+        "vllm_batch_invariant_env": true,
+        "enforce_eager": false,
+        "load_and_capture_s": 30.744,
+        "jit_warmup_s": 0.391,
+        "decode_b1": {
+          "median_s": 0.8646,
+          "all_s": [
+            0.8652,
+            0.8647,
+            0.8646,
+            0.8646,
+            0.8645
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 148.04,
+          "approx_tpot_ms": 6.755
+        },
+        "decode_b8": {
+          "median_s": 2.2822,
+          "all_s": [
+            2.281,
+            2.2835,
+            2.2831,
+            2.282,
+            2.2822
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 448.69,
+          "approx_step_ms": 17.83
+        },
+        "prefill_b4": {
+          "median_s": 0.0888,
+          "all_s": [
+            0.0896,
+            0.0884,
+            0.0881,
+            0.0888,
+            0.0888
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 20500.29
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.658768892288208,
+          "batched_logprob": -2.658768892288208,
+          "batched_top1_logprob": -2.658768892288208,
+          "abs_logprob_drift_B1_vs_B8": 0.0
+        },
+        "raw_seconds": [
+          [
+            0.8651667080011975,
+            0.8646612730008201,
+            0.8646125619998202,
+            0.8646222019997367,
+            0.8644910559996788
+          ],
+          [
+            2.281029949997901,
+            2.283475410997198,
+            2.2831076189977466,
+            2.282010207996791,
+            2.282176385000639
+          ],
+          [
+            0.08963308099919232,
+            0.0884403750023921,
+            0.08807913700002246,
+            0.08879598799831001,
+            0.08877925299748313
+          ]
+        ],
+        "stats_after_load": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "stats_steady": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.4974227547645569,
+              -0.7204809784889221,
+              -0.9246567487716675,
+              -0.3095995783805847,
+              -1.498881220817566,
+              -1.5974066257476807,
+              -0.10494591295719147,
+              -1.9182208776474,
+              -0.5823032855987549,
+              -0.4451349973678589,
+              -0.20910213887691498,
+              -0.028455305844545364,
+              -0.7673879265785217,
+              -0.20481395721435547,
+              -0.0014149664202705026,
+              -0.032868582755327225,
+              -0.05837973579764366,
+              -0.1497657299041748,
+              -0.01655437797307968,
+              -0.5167509913444519,
+              -0.06529098749160767,
+              -0.03146742656826973,
+              -1.9211193323135376,
+              -0.5385094285011292
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7458636164665222,
+              -0.8266816139221191,
+              -0.03202198073267937,
+              -1.0821635723114014,
+              -0.21337230503559113,
+              -0.5796240568161011,
+              -0.1604609191417694,
+              -0.09484615176916122,
+              -0.03283732011914253,
+              -0.0603187270462513,
+              -0.03734021633863449,
+              -0.028464458882808685,
+              -0.49019747972488403,
+              -0.0011934071080759168,
+              -0.01273193396627903,
+              -0.010067989118397236,
+              -0.00569056486710906,
+              -0.005370000842958689,
+              -0.011632471345365047,
+              -0.0015713736647740006,
+              -0.0038870032876729965,
+              -0.08209869265556335,
+              -1.2212642431259155,
+              -0.14439411461353302
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.658768892288208,
+              -1.4827791452407837,
+              -2.4049365520477295,
+              -0.022350089624524117,
+              -1.4252910614013672,
+              -3.2302799224853516,
+              -2.819857358932495,
+              -0.8458636403083801,
+              -1.3377058506011963,
+              -1.1037821769714355,
+              -0.010214553214609623,
+              -0.7495325803756714,
+              -0.4428369402885437,
+              -1.8986201286315918,
+              -1.5288161039352417,
+              -1.5045294761657715,
+              -0.22389085590839386,
+              -0.3187633752822876,
+              -1.588663101196289,
+              -0.3353795111179352,
+              -1.4712704420089722,
+              -1.182337999343872,
+              -0.0017422748496755958,
+              -0.5903965830802917
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {
+            "BatchDescriptor(num_tokens=32, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=24, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=16, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=8, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=4, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=2, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=1, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ]
+          },
+          "breaks": 16,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 1,
+      "name": "early_full_bi",
+      "throughput": [
+        182.63371841977727,
+        668.1685172202154,
+        20506.18503748724
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B1_early_full_bi",
+        "mode": "early_full_bi",
+        "started": "2026-12-18T17:14:06+08:00",
+        "ended": "2026-12-18T17:15:23+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 77.06664443399859,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:14:06.836, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 47 %, 41, 2520 MHz, 10501 MHz, 59.67 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:15:23.901, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 15 %, 40, 2520 MHz, 10501 MHz, 58.78 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "full_bi",
+        "vllm_batch_invariant_env": true,
+        "enforce_eager": false,
+        "load_and_capture_s": 31.723,
+        "jit_warmup_s": 0.345,
+        "decode_b1": {
+          "median_s": 0.7009,
+          "all_s": [
+            0.701,
+            0.7009,
+            0.7011,
+            0.7009,
+            0.7008
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 182.63,
+          "approx_tpot_ms": 5.475
+        },
+        "decode_b8": {
+          "median_s": 1.5325,
+          "all_s": [
+            1.5314,
+            1.5325,
+            1.532,
+            1.5348,
+            1.5345
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 668.17,
+          "approx_step_ms": 11.973
+        },
+        "prefill_b4": {
+          "median_s": 0.0888,
+          "all_s": [
+            0.0883,
+            0.0888,
+            0.0886,
+            0.0888,
+            0.0889
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 20506.19
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.609900712966919,
+          "batched_logprob": -2.609900712966919,
+          "batched_top1_logprob": -2.609900712966919,
+          "abs_logprob_drift_B1_vs_B8": 0.0
+        },
+        "raw_seconds": [
+          [
+            0.7010046600007627,
+            0.7008563429990318,
+            0.7010517849994358,
+            0.7008517629983544,
+            0.7008360899999388
+          ],
+          [
+            1.5314374340014183,
+            1.5325475140016351,
+            1.5320240010005364,
+            1.534849547999329,
+            1.5344745619986497
+          ],
+          [
+            0.08831703499890864,
+            0.0887537099988549,
+            0.08855842299817596,
+            0.08884963300079107,
+            0.08889718099817401
+          ]
+        ],
+        "stats_after_load": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 752,
+          "decode_calls": 112,
+          "prefill_calls": 640
+        },
+        "stats_steady": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 176,
+          "decode_calls": 0,
+          "prefill_calls": 176
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.4994404911994934,
+              -0.7191972732543945,
+              -0.9318336844444275,
+              -0.32425954937934875,
+              -1.481575846672058,
+              -1.5731573104858398,
+              -0.10958404839038849,
+              -1.8734419345855713,
+              -0.5675095319747925,
+              -0.40194717049598694,
+              -0.20937243103981018,
+              -0.029220880940556526,
+              -0.709432065486908,
+              -0.20519396662712097,
+              -0.0013955625472590327,
+              -0.03307308629155159,
+              -0.05650344863533974,
+              -0.14566975831985474,
+              -0.015711331740021706,
+              -0.5182249546051025,
+              -0.06209702044725418,
+              -0.031226543709635735,
+              -1.964342474937439,
+              -0.517774224281311
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7490174770355225,
+              -0.7637213468551636,
+              -0.03200928121805191,
+              -1.0020596981048584,
+              -0.21373924612998962,
+              -0.5265692472457886,
+              -0.16035033762454987,
+              -0.0846150815486908,
+              -0.035185448825359344,
+              -0.06268467754125595,
+              -0.03475642576813698,
+              -0.025135252624750137,
+              -0.4897782802581787,
+              -0.0012056708801537752,
+              -0.012850451283156872,
+              -0.009985611774027348,
+              -0.005391343496739864,
+              -0.005077799782156944,
+              -0.011363428086042404,
+              -0.0014666287461295724,
+              -0.003952549304813147,
+              -0.08258844912052155,
+              -1.2170100212097168,
+              -0.14786982536315918
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.609900712966919,
+              -1.5124505758285522,
+              -2.3297457695007324,
+              -0.01975550875067711,
+              -1.4287261962890625,
+              -3.223287343978882,
+              -2.8790621757507324,
+              -0.8122909069061279,
+              -1.3564355373382568,
+              -1.1676781177520752,
+              -0.011604310013353825,
+              -0.7580009698867798,
+              -0.46651098132133484,
+              -1.8912672996520996,
+              -1.519944429397583,
+              -1.5014313459396362,
+              -0.21669091284275055,
+              -0.2938392460346222,
+              -1.6028037071228027,
+              -0.33532774448394775,
+              -1.4750099182128906,
+              -1.1840832233428955,
+              -0.001313300454057753,
+              -0.5925140976905823
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {
+            "BatchDescriptor(num_tokens=32, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=24, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=16, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=8, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=4, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=2, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=1, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ]
+          },
+          "breaks": 16,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 2,
+      "name": "early_full_bi",
+      "throughput": [
+        182.65153359081876,
+        667.6952111461967,
+        19708.08066052904
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B2_early_full_bi",
+        "mode": "early_full_bi",
+        "started": "2026-12-18T17:15:23+08:00",
+        "ended": "2026-12-18T17:16:39+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 76.00361299100041,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:15:23.951, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 100 %, 40, 2685 MHz, 10501 MHz, 59.36 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:16:39.955, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 59 %, 38, 2520 MHz, 10501 MHz, 59.22 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "full_bi",
+        "vllm_batch_invariant_env": true,
+        "enforce_eager": false,
+        "load_and_capture_s": 31.028,
+        "jit_warmup_s": 0.344,
+        "decode_b1": {
+          "median_s": 0.7008,
+          "all_s": [
+            0.7009,
+            0.7004,
+            0.7009,
+            0.7008,
+            0.7007
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 182.65,
+          "approx_tpot_ms": 5.475
+        },
+        "decode_b8": {
+          "median_s": 1.5336,
+          "all_s": [
+            1.5337,
+            1.5337,
+            1.5323,
+            1.5336,
+            1.5323
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 667.7,
+          "approx_step_ms": 11.982
+        },
+        "prefill_b4": {
+          "median_s": 0.0923,
+          "all_s": [
+            0.0891,
+            0.0923,
+            0.1046,
+            0.1008,
+            0.0894
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 19708.08
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.609900712966919,
+          "batched_logprob": -2.609900712966919,
+          "batched_top1_logprob": -2.609900712966919,
+          "abs_logprob_drift_B1_vs_B8": 0.0
+        },
+        "raw_seconds": [
+          [
+            0.7008561830007238,
+            0.7004399180004839,
+            0.7009045180020621,
+            0.7007879840020905,
+            0.7007366270008788
+          ],
+          [
+            1.5337087359985162,
+            1.5337001679981768,
+            1.5323317940019479,
+            1.5336338840024837,
+            1.532343373997719
+          ],
+          [
+            0.08911899300073856,
+            0.09234790700065787,
+            0.10458022499733488,
+            0.10077322100187303,
+            0.08944734100077767
+          ]
+        ],
+        "stats_after_load": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 752,
+          "decode_calls": 112,
+          "prefill_calls": 640
+        },
+        "stats_steady": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 176,
+          "decode_calls": 0,
+          "prefill_calls": 176
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.4994404911994934,
+              -0.7191972732543945,
+              -0.9318336844444275,
+              -0.32425954937934875,
+              -1.481575846672058,
+              -1.5731573104858398,
+              -0.10958404839038849,
+              -1.8734419345855713,
+              -0.5675095319747925,
+              -0.40194717049598694,
+              -0.20937243103981018,
+              -0.029220880940556526,
+              -0.709432065486908,
+              -0.20519396662712097,
+              -0.0013955625472590327,
+              -0.03307308629155159,
+              -0.05650344863533974,
+              -0.14566975831985474,
+              -0.015711331740021706,
+              -0.5182249546051025,
+              -0.06209702044725418,
+              -0.031226543709635735,
+              -1.964342474937439,
+              -0.517774224281311
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7490174770355225,
+              -0.7637213468551636,
+              -0.03200928121805191,
+              -1.0020596981048584,
+              -0.21373924612998962,
+              -0.5265692472457886,
+              -0.16035033762454987,
+              -0.0846150815486908,
+              -0.035185448825359344,
+              -0.06268467754125595,
+              -0.03475642576813698,
+              -0.025135252624750137,
+              -0.4897782802581787,
+              -0.0012056708801537752,
+              -0.012850451283156872,
+              -0.009985611774027348,
+              -0.005391343496739864,
+              -0.005077799782156944,
+              -0.011363428086042404,
+              -0.0014666287461295724,
+              -0.003952549304813147,
+              -0.08258844912052155,
+              -1.2170100212097168,
+              -0.14786982536315918
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.609900712966919,
+              -1.5124505758285522,
+              -2.3297457695007324,
+              -0.01975550875067711,
+              -1.4287261962890625,
+              -3.223287343978882,
+              -2.8790621757507324,
+              -0.8122909069061279,
+              -1.3564355373382568,
+              -1.1676781177520752,
+              -0.011604310013353825,
+              -0.7580009698867798,
+              -0.46651098132133484,
+              -1.8912672996520996,
+              -1.519944429397583,
+              -1.5014313459396362,
+              -0.21669091284275055,
+              -0.2938392460346222,
+              -1.6028037071228027,
+              -0.33532774448394775,
+              -1.4750099182128906,
+              -1.1840832233428955,
+              -0.001313300454057753,
+              -0.5925140976905823
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {
+            "BatchDescriptor(num_tokens=32, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=24, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=16, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=8, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=4, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=2, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=1, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ]
+          },
+          "breaks": 16,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 2,
+      "name": "vanilla_bi",
+      "throughput": [
+        148.04568459911226,
+        448.7794059369403,
+        20341.635079354706
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B2_vanilla_bi",
+        "mode": "vanilla_bi",
+        "started": "2026-12-18T17:16:40+08:00",
+        "ended": "2026-12-18T17:18:02+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 82.36025030500241,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:16:40.002, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 100 %, 38, 2520 MHz, 10501 MHz, 59.65 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:18:02.362, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 0 %, 39, 2520 MHz, 10501 MHz, 59.22 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "vanilla_bi",
+        "vllm_batch_invariant_env": true,
+        "enforce_eager": false,
+        "load_and_capture_s": 32.138,
+        "jit_warmup_s": 0.395,
+        "decode_b1": {
+          "median_s": 0.8646,
+          "all_s": [
+            0.8642,
+            0.8647,
+            0.865,
+            0.8646,
+            0.8645
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 148.05,
+          "approx_tpot_ms": 6.755
+        },
+        "decode_b8": {
+          "median_s": 2.2817,
+          "all_s": [
+            2.2806,
+            2.2825,
+            2.2824,
+            2.2817,
+            2.2797
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 448.78,
+          "approx_step_ms": 17.826
+        },
+        "prefill_b4": {
+          "median_s": 0.0895,
+          "all_s": [
+            0.0901,
+            0.0895,
+            0.0896,
+            0.0889,
+            0.089
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 20341.64
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.658768892288208,
+          "batched_logprob": -2.658768892288208,
+          "batched_top1_logprob": -2.658768892288208,
+          "abs_logprob_drift_B1_vs_B8": 0.0
+        },
+        "raw_seconds": [
+          [
+            0.8641785489999165,
+            0.8646690310015401,
+            0.8649991230013256,
+            0.8645979809989512,
+            0.8644874070014339
+          ],
+          [
+            2.28064782599904,
+            2.2824936380020517,
+            2.282371011999203,
+            2.2817446310000378,
+            2.279684928998904
+          ],
+          [
+            0.09008335000180523,
+            0.0894716669972695,
+            0.08964845599984983,
+            0.08885895799903665,
+            0.08896555200044531
+          ]
+        ],
+        "stats_after_load": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "stats_steady": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.4974227547645569,
+              -0.7204809784889221,
+              -0.9246567487716675,
+              -0.3095995783805847,
+              -1.498881220817566,
+              -1.5974066257476807,
+              -0.10494591295719147,
+              -1.9182208776474,
+              -0.5823032855987549,
+              -0.4451349973678589,
+              -0.20910213887691498,
+              -0.028455305844545364,
+              -0.7673879265785217,
+              -0.20481395721435547,
+              -0.0014149664202705026,
+              -0.032868582755327225,
+              -0.05837973579764366,
+              -0.1497657299041748,
+              -0.01655437797307968,
+              -0.5167509913444519,
+              -0.06529098749160767,
+              -0.03146742656826973,
+              -1.9211193323135376,
+              -0.5385094285011292
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7458636164665222,
+              -0.8266816139221191,
+              -0.03202198073267937,
+              -1.0821635723114014,
+              -0.21337230503559113,
+              -0.5796240568161011,
+              -0.1604609191417694,
+              -0.09484615176916122,
+              -0.03283732011914253,
+              -0.0603187270462513,
+              -0.03734021633863449,
+              -0.028464458882808685,
+              -0.49019747972488403,
+              -0.0011934071080759168,
+              -0.01273193396627903,
+              -0.010067989118397236,
+              -0.00569056486710906,
+              -0.005370000842958689,
+              -0.011632471345365047,
+              -0.0015713736647740006,
+              -0.0038870032876729965,
+              -0.08209869265556335,
+              -1.2212642431259155,
+              -0.14439411461353302
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.658768892288208,
+              -1.4827791452407837,
+              -2.4049365520477295,
+              -0.022350089624524117,
+              -1.4252910614013672,
+              -3.2302799224853516,
+              -2.819857358932495,
+              -0.8458636403083801,
+              -1.3377058506011963,
+              -1.1037821769714355,
+              -0.010214553214609623,
+              -0.7495325803756714,
+              -0.4428369402885437,
+              -1.8986201286315918,
+              -1.5288161039352417,
+              -1.5045294761657715,
+              -0.22389085590839386,
+              -0.3187633752822876,
+              -1.588663101196289,
+              -0.3353795111179352,
+              -1.4712704420089722,
+              -1.182337999343872,
+              -0.0017422748496755958,
+              -0.5903965830802917
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {
+            "BatchDescriptor(num_tokens=32, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=24, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=16, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=8, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=4, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=2, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ],
+            "BatchDescriptor(num_tokens=1, num_reqs=None, uniform=False, has_lora=False, num_active_loras=0)": [
+              17,
+              16
+            ]
+          },
+          "breaks": 16,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 2,
+      "name": "early_full",
+      "throughput": [
+        219.4784583805314,
+        811.3512868771177,
+        26854.864772471752
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B2_early_full",
+        "mode": "early_full",
+        "started": "2026-12-18T17:18:02+08:00",
+        "ended": "2026-12-18T17:19:17+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 74.95781056800115,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:18:02.410, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 88 %, 39, 2520 MHz, 10501 MHz, 59.64 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:19:17.369, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 11 %, 38, 2520 MHz, 10501 MHz, 59.00 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "full",
+        "vllm_batch_invariant_env": false,
+        "enforce_eager": false,
+        "load_and_capture_s": 32.43,
+        "jit_warmup_s": 0.283,
+        "decode_b1": {
+          "median_s": 0.5832,
+          "all_s": [
+            0.585,
+            0.5811,
+            0.5837,
+            0.582,
+            0.5832
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 219.48,
+          "approx_tpot_ms": 4.556
+        },
+        "decode_b8": {
+          "median_s": 1.2621,
+          "all_s": [
+            1.2621,
+            1.264,
+            1.2616,
+            1.2622,
+            1.2617
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 811.35,
+          "approx_step_ms": 9.86
+        },
+        "prefill_b4": {
+          "median_s": 0.0678,
+          "all_s": [
+            0.0678,
+            0.068,
+            0.0677,
+            0.0677,
+            0.0678
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 26854.86
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.660207748413086,
+          "batched_logprob": -2.62854266166687,
+          "batched_top1_logprob": -2.62854266166687,
+          "abs_logprob_drift_B1_vs_B8": 0.03166508674621582
+        },
+        "raw_seconds": [
+          [
+            0.5850310570021975,
+            0.5810735170016414,
+            0.5836901310030953,
+            0.582001973001752,
+            0.5832007429999067
+          ],
+          [
+            1.262092038999981,
+            1.263960729000246,
+            1.2616160180004954,
+            1.2621515009996074,
+            1.261736196000129
+          ],
+          [
+            0.0677832280016446,
+            0.0679631920029351,
+            0.06766510199668119,
+            0.06773748900013743,
+            0.0677717059988936
+          ]
+        ],
+        "stats_after_load": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 752,
+          "decode_calls": 112,
+          "prefill_calls": 640
+        },
+        "stats_steady": {
+          "mode": "full",
+          "patched_count": 16,
+          "call_count": 176,
+          "decode_calls": 0,
+          "prefill_calls": 176
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.49963152408599854,
+              -0.7207406759262085,
+              -0.9406918287277222,
+              -0.314226359128952,
+              -1.5031236410140991,
+              -1.6437960863113403,
+              -0.11042887717485428,
+              -1.9386799335479736,
+              -0.5780253410339355,
+              -0.4457104802131653,
+              -0.2099214792251587,
+              -0.02935679256916046,
+              -0.7419416308403015,
+              -0.22852882742881775,
+              -0.0012072187382727861,
+              -0.03091810829937458,
+              -0.05877592787146568,
+              -0.1503618210554123,
+              -0.01766226626932621,
+              -0.5154033899307251,
+              -0.06366267055273056,
+              -0.029117949306964874,
+              -1.9852864742279053,
+              -0.526779294013977
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7469632029533386,
+              -0.8872687816619873,
+              -0.03188931941986084,
+              -1.08308744430542,
+              -0.21342970430850983,
+              -0.5796306729316711,
+              -0.14381779730319977,
+              -0.09582765400409698,
+              -0.03563844785094261,
+              -0.06061003729701042,
+              -0.03445552662014961,
+              -0.027567734941840172,
+              -0.49021613597869873,
+              -0.0013709203340113163,
+              -0.012840800918638706,
+              -0.009989388287067413,
+              -0.005375573877245188,
+              -0.005251185968518257,
+              -0.011392422020435333,
+              -0.0016260033007711172,
+              -0.004034950863569975,
+              -0.0826166570186615,
+              -1.2147630453109741,
+              -0.14127856492996216
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.605870246887207,
+              -1.5631197690963745,
+              -2.3452396392822266,
+              -0.023303097113966942,
+              -1.4560654163360596,
+              -3.268465757369995,
+              -2.920907735824585,
+              -0.8045949935913086,
+              -1.3494290113449097,
+              -1.1692999601364136,
+              -0.010733255185186863,
+              -0.7420887351036072,
+              -0.46442747116088867,
+              -1.8940579891204834,
+              -1.5398242473602295,
+              -1.5101327896118164,
+              -0.21834950149059296,
+              -0.31745049357414246,
+              -1.592276930809021,
+              -0.3387300372123718,
+              -1.4758567810058594,
+              -1.1263296604156494,
+              -0.0012954423436895013,
+              -0.583811342716217
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {},
+          "breaks": 0,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 2,
+      "name": "fast",
+      "throughput": [
+        227.05794384162957,
+        823.684618116016,
+        23640.313104064622
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B2_fast",
+        "mode": "fast",
+        "started": "2026-12-18T17:19:17+08:00",
+        "ended": "2026-12-18T17:20:32+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 75.4884632889989,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:19:17.416, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 11 %, 38, 2520 MHz, 10501 MHz, 59.00 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:20:32.905, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 10 %, 38, 2520 MHz, 10501 MHz, 58.92 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "fast",
+        "vllm_batch_invariant_env": false,
+        "enforce_eager": false,
+        "load_and_capture_s": 32.878,
+        "jit_warmup_s": 0.285,
+        "decode_b1": {
+          "median_s": 0.5637,
+          "all_s": [
+            0.5637,
+            0.5628,
+            0.5652,
+            0.5626,
+            0.566
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 227.06,
+          "approx_tpot_ms": 4.404
+        },
+        "decode_b8": {
+          "median_s": 1.2432,
+          "all_s": [
+            1.2431,
+            1.244,
+            1.2431,
+            1.2442,
+            1.2432
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 823.68,
+          "approx_step_ms": 9.712
+        },
+        "prefill_b4": {
+          "median_s": 0.077,
+          "all_s": [
+            0.0767,
+            0.077,
+            0.0768,
+            0.0772,
+            0.077
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 23640.31
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.6550509929656982,
+          "batched_logprob": -2.603181838989258,
+          "batched_top1_logprob": -2.603181838989258,
+          "abs_logprob_drift_B1_vs_B8": 0.05186915397644043
+        },
+        "raw_seconds": [
+          [
+            0.5637327540025581,
+            0.5627828939977917,
+            0.5651548220012046,
+            0.5625787290009612,
+            0.5659977289978997
+          ],
+          [
+            1.2431056690002151,
+            1.243953222001437,
+            1.243050316003064,
+            1.2442417370002659,
+            1.2431942729999719
+          ],
+          [
+            0.07674441999915871,
+            0.07698713599893381,
+            0.07677392100231373,
+            0.07723934000023291,
+            0.07702082600007998
+          ]
+        ],
+        "stats_after_load": {
+          "mode": "fast",
+          "patched_count": 16,
+          "call_count": 752,
+          "decode_calls": 112,
+          "prefill_calls": 640
+        },
+        "stats_steady": {
+          "mode": "fast",
+          "patched_count": 16,
+          "call_count": 176,
+          "decode_calls": 0,
+          "prefill_calls": 176
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.49238157272338867,
+              -0.7193027138710022,
+              -0.9315980076789856,
+              -0.3119659423828125,
+              -1.50304114818573,
+              -1.6898432970046997,
+              -0.11047765612602234,
+              -1.942231297492981,
+              -0.574508786201477,
+              -0.4464547038078308,
+              -0.2211839258670807,
+              -0.029350772500038147,
+              -0.742002010345459,
+              -0.2141125202178955,
+              -0.0012201968347653747,
+              -0.03272657096385956,
+              -0.05769322067499161,
+              -0.15039125084877014,
+              -0.017208080738782883,
+              -0.5262516736984253,
+              -0.06544274091720581,
+              -0.0326090008020401,
+              -1.9743890762329102,
+              -0.500507116317749
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7427402138710022,
+              -0.800592303276062,
+              -0.032313112169504166,
+              -1.0518276691436768,
+              -0.21374213695526123,
+              -0.5796017646789551,
+              -0.16141115128993988,
+              -0.08583119511604309,
+              -0.03522400185465813,
+              -0.0632566586136818,
+              -0.03424381837248802,
+              -0.027414297685027122,
+              -0.44367268681526184,
+              -0.001384015311487019,
+              -0.012740525417029858,
+              -0.009999537840485573,
+              -0.005352570675313473,
+              -0.004905213601887226,
+              -0.01006657350808382,
+              -0.0014613912208005786,
+              -0.004051453899592161,
+              -0.09181038290262222,
+              -1.220990538597107,
+              -0.12710842490196228
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.6600146293640137,
+              -1.535188913345337,
+              -2.336942672729492,
+              -0.02440376952290535,
+              -1.4590717554092407,
+              -3.2709121704101562,
+              -2.913547992706299,
+              -0.8038753271102905,
+              -1.3615059852600098,
+              -1.16610586643219,
+              -0.011567780748009682,
+              -0.7444614768028259,
+              -0.46219557523727417,
+              -1.891798973083496,
+              -1.5261638164520264,
+              -1.5034189224243164,
+              -0.23020626604557037,
+              -0.3127942383289337,
+              -1.5873806476593018,
+              -0.33617663383483887,
+              -1.469238519668579,
+              -1.1219298839569092,
+              -0.0012178155593574047,
+              -0.5877160429954529
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {},
+          "breaks": 0,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    },
+    {
+      "round": 2,
+      "name": "vanilla",
+      "throughput": [
+        222.69131103070953,
+        829.1764305835877,
+        23770.347205141497
+      ],
+      "acceptance": {
+        "mode": true,
+        "bi": true,
+        "patched": true,
+        "counts": true,
+        "samples": true,
+        "probe": true,
+        "attention": true
+      },
+      "window": {
+        "stage": "B2_vanilla",
+        "mode": "vanilla",
+        "started": "2026-12-18T17:20:32+08:00",
+        "ended": "2026-12-18T17:21:48+08:00",
+        "rc": 0,
+        "success": true,
+        "seconds": 75.45314426100231,
+        "before": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:20:32.952, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 0 %, 38, 2520 MHz, 10501 MHz, 58.98 W, 450.00 W\n",
+        "after": "timestamp, name, driver_version, memory.used [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], power.limit [W]\n2026/12/18 17:21:48.406, NVIDIA GeForce RTX 4090, 580.196.07, 1 MiB, 0 %, 38, 2520 MHz, 10501 MHz, 58.42 W, 450.00 W\n"
+      },
+      "raw": {
+        "mode": "vanilla",
+        "vllm_batch_invariant_env": false,
+        "enforce_eager": false,
+        "load_and_capture_s": 32.681,
+        "jit_warmup_s": 0.29,
+        "decode_b1": {
+          "median_s": 0.5748,
+          "all_s": [
+            0.5836,
+            0.5731,
+            0.5748,
+            0.5756,
+            0.5716
+          ],
+          "output_tokens": 128,
+          "tok_per_s": 222.69,
+          "approx_tpot_ms": 4.491
+        },
+        "decode_b8": {
+          "median_s": 1.235,
+          "all_s": [
+            1.2347,
+            1.2348,
+            1.235,
+            1.2356,
+            1.2356
+          ],
+          "output_tokens": 1024,
+          "tok_per_s": 829.18,
+          "approx_step_ms": 9.648
+        },
+        "prefill_b4": {
+          "median_s": 0.0766,
+          "all_s": [
+            0.0772,
+            0.0768,
+            0.076,
+            0.0764,
+            0.0766
+          ],
+          "input_tokens": 1820,
+          "input_tok_per_s": 23770.35
+        },
+        "e2e_batch_invariance_probe": {
+          "solo_top1_token": 16248,
+          "batched_top1_token": 16248,
+          "same_top1_token": true,
+          "solo_logprob": -2.6569955348968506,
+          "batched_logprob": -2.6526687145233154,
+          "batched_top1_logprob": -2.6526687145233154,
+          "abs_logprob_drift_B1_vs_B8": 0.004326820373535156
+        },
+        "raw_seconds": [
+          [
+            0.5836350470017351,
+            0.5730622709997988,
+            0.5747866829988197,
+            0.5756370029994287,
+            0.5715949359982915
+          ],
+          [
+            1.2347467600011441,
+            1.2348302569989755,
+            1.2349603319999005,
+            1.2356306559995573,
+            1.2356076889991527
+          ],
+          [
+            0.0772417489970394,
+            0.07680999000149313,
+            0.07599783400291926,
+            0.07644294100100524,
+            0.07656598299945472
+          ]
+        ],
+        "stats_after_load": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "stats_steady": {
+          "mode": null,
+          "patched_count": 0,
+          "call_count": 0,
+          "decode_calls": 0,
+          "prefill_calls": 0
+        },
+        "quality_records": [
+          {
+            "prompt": "The capital of France is",
+            "text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+            "token_ids": [
+              7785,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986,
+              2077,
+              310,
+              5041,
+              13,
+              399,
+              15,
+              36,
+              15,
+              187,
+              187,
+              510,
+              5347,
+              273,
+              253,
+              1986
+            ],
+            "top1_logprobs": [
+              -0.4763590097427368,
+              -0.6998497247695923,
+              -0.9451168179512024,
+              -0.3131360709667206,
+              -1.4856127500534058,
+              -1.649820327758789,
+              -0.11111309379339218,
+              -1.8854280710220337,
+              -0.5618753433227539,
+              -0.4465598165988922,
+              -0.22128741443157196,
+              -0.029387468472123146,
+              -0.7421444654464722,
+              -0.2143779844045639,
+              -0.0013985387049615383,
+              -0.03312429040670395,
+              -0.06051275506615639,
+              -0.15032222867012024,
+              -0.01771567203104496,
+              -0.5119169354438782,
+              -0.058865733444690704,
+              -0.0290690865367651,
+              -1.982704520225525,
+              -0.4954053461551666
+            ]
+          },
+          {
+            "prompt": "In Python, a function to compute Fibonacci numbers is:\ndef fib(n):\n",
+            "text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n        return",
+            "token_ids": [
+              50274,
+              338,
+              295,
+              2295,
+              470,
+              27,
+              187,
+              50270,
+              2309,
+              470,
+              187,
+              50274,
+              44779,
+              295,
+              2295,
+              337,
+              27,
+              187,
+              50270,
+              2309,
+              337,
+              187,
+              50270,
+              2309
+            ],
+            "top1_logprobs": [
+              -0.7380789518356323,
+              -0.8685214519500732,
+              -0.036085374653339386,
+              -1.010862112045288,
+              -0.21340611577033997,
+              -0.5796187520027161,
+              -0.1611182540655136,
+              -0.08644968271255493,
+              -0.03783218562602997,
+              -0.060820385813713074,
+              -0.03868592530488968,
+              -0.02700640819966793,
+              -0.443637877702713,
+              -0.001341872732155025,
+              -0.013540566898882389,
+              -0.009996587410569191,
+              -0.006065414287149906,
+              -0.005188570823520422,
+              -0.011903680860996246,
+              -0.001312705222517252,
+              -0.0039409128949046135,
+              -0.08236364275217056,
+              -1.1494128704071045,
+              -0.13038012385368347
+            ]
+          },
+          {
+            "prompt": "Mixture of Experts (MoE) models improve efficiency by",
+            "text": " combining the strengths of both the Bayesian and the frequentist approaches. In this paper, we propose a new MoE model",
+            "token_ids": [
+              16248,
+              253,
+              20544,
+              273,
+              1097,
+              253,
+              26812,
+              285,
+              253,
+              10879,
+              382,
+              7274,
+              15,
+              496,
+              436,
+              2929,
+              13,
+              359,
+              12661,
+              247,
+              747,
+              6956,
+              38,
+              1566
+            ],
+            "top1_logprobs": [
+              -2.606213331222534,
+              -1.5426274538040161,
+              -2.397275447845459,
+              -0.020964108407497406,
+              -1.4553319215774536,
+              -3.2252285480499268,
+              -2.9308524131774902,
+              -0.8158243298530579,
+              -1.3826123476028442,
+              -1.0917222499847412,
+              -0.010801066644489765,
+              -0.7539573907852173,
+              -0.463644802570343,
+              -1.8841686248779297,
+              -1.5382449626922607,
+              -1.5410534143447876,
+              -0.22360864281654358,
+              -0.3241998255252838,
+              -1.586360216140747,
+              -0.3354998528957367,
+              -1.4812227487564087,
+              -1.1368706226348877,
+              -0.0012357940431684256,
+              -0.593846321105957
+            ]
+          }
+        ],
+        "profile": {
+          "phase": "post-steady single Prompt 2",
+          "entries": {},
+          "breaks": 0,
+          "attention_total": 16,
+          "attention_in_graph": 0,
+          "launches": 17
+        }
+      }
+    }
+  ],
+  "summary": {
+    "vanilla": {
+      "median": [
+        223.58933260990096,
+        828.5829063838596,
+        23184.621679212683
+      ],
+      "vs_vanilla_pct": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "vs_vanilla_bi_pct": [
+        51.02936975640326,
+        84.64779814946695,
+        13.5334556301957
+      ]
+    },
+    "fast": {
+      "median": [
+        225.34601254617996,
+        821.7373498683459,
+        23620.505590558678
+      ],
+      "vs_vanilla_pct": [
+        0.7856725165613865,
+        -0.8261764106852532,
+        1.880056174204503
+      ],
+      "vs_vanilla_bi_pct": [
+        52.21596600651519,
+        83.12228159830633,
+        15.667948372558937
+      ]
+    },
+    "early_full": {
+      "median": [
+        222.97493446164862,
+        810.289172708055,
+        26513.236188499177
+      ],
+      "vs_vanilla_pct": [
+        -0.27478866772427946,
+        -2.2078338250595797,
+        14.356992990189376
+      ],
+      "vs_vanilla_bi_pct": [
+        50.61435816337727,
+        80.57108160469528,
+        29.833445896542663
+      ]
+    },
+    "vanilla_bi": {
+      "median": [
+        148.04361096820463,
+        448.7369547256373,
+        20420.960104244754
+      ],
+      "vs_vanilla_pct": [
+        -33.78771283936961,
+        -45.842841884822825,
+        -11.92023580633117
+      ],
+      "vs_vanilla_bi_pct": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "early_full_bi": {
+      "median": [
+        182.642626005298,
+        667.931864183206,
+        20107.132849008143
+      ],
+      "vs_vanilla_pct": [
+        -18.31335427618238,
+        -19.38865030438226,
+        -13.273836738788859
+      ],
+      "vs_vanilla_bi_pct": [
+        23.37082621182769,
+        48.84708227152517,
+        -1.5367899140617647
+      ]
+    }
+  },
+  "revision": "6d84c48581ece794365f2b8e9cfb043c68ade9c5",
+  "steady_iters": 5,
+  "decode_tokens": 128,
+  "seed": 777,
+  "enable_prefix_caching": false,
+  "max_model_len": 2048,
+  "max_num_batched_tokens": 2048
+}

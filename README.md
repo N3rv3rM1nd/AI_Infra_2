@@ -2,7 +2,7 @@
 
 面向 MoE 训推的重排、确定性合并与分组矩阵乘（Triton）算子优化项目。
 
-## 当前进度（截至 W7，2026-12-15）
+## 当前进度（截至 W8，2026-12-21）
 
 - **W1（完成）**：PyTorch 独立参考（`MoEReference` / `ExpertsMLP` / `naive_combine` / `layout_combine`）、手算用例、确定性契约与 vLLM `0.31.0` + `OLMoE-1B-7B-0924` 接入侦察（见 `docs/access.md`、`docs/source_map.md`）。
 - **W2–W3（完成）**：全 GPU 零 D2H 数据组织流水线 `build_gpu_layout` / `organize_tokens`（`count` → `scan_align` → `build_perm` → `permute_rows`），`16/64` 对齐与 `block_to_expert` 布局契约（见 `docs/layout_contract.md`）。
@@ -15,7 +15,14 @@
   - 零侵入接入 **`vLLM 0.31.0` × `allenai/OLMoE-1B-7B-0924`（7B，16 层，E=64, K=8）**，同一套可逆双模块 Hook 同时支持 **路径 A2（`mode="fast"`：`DeterministicCombineTritonExperts`）** 与 **路径 B（`mode="full"`：`CustomFullTritonExperts` 全链路自研重排 + 分组 GEMM + 确定性合并 + Ping-Pong Workspace）**；
   - 完成热路径 `d2h=0 / h2d=0 / memsets=0` 清零与 vLLM `topk_ids=-1` 哨兵契约适配，打通 `enforce_eager=True` 与 **`enforce_eager=False`（`torch.compile + CUDA Graph` 原地 Decode 重放）** 三路端到端验证，`fast` 与 `full` 全程位级一致（`72/72 tokens`, `max_lp_diff = 0.000e+00`），并彻底结案 W1 `16 vs 12` 悬念（见 `docs/vllm_integration.md`、`docs/access.md`）；
   - 全仓单元测试：**`372 passed`**。
-- **下一步（W8）**：针对推理态 Decode / Prefill 开展专项算子与执行路径优化（缩小 `fast / full` 与 `vanilla` 的 Decode 差距），并在独占 RTX 4090 上完成正式推理吞吐/延迟基准。
+- **W8（完成）**：
+  - 完成推理路径三阶段核心优化（`16 → 8 → 6` kernel/层）：① 紧致上界 `min(E, T*K)` + 零 `memset` 静态 3-Kernel Layout（`StaticLayoutWorkspace`，`FillFunctor 7→0`）；② 移除 Triton `: int` 标量类型注解恢复 `const_1 / div16` 特化与 `cp.async` 多级流水线（`regs=255 spill → 0`）、统一归约维 `BLOCK_K=64`（保 Batch Invariance）+ 2D L2 Swizzling + 自适应并行维 `BLOCK_M=16/32/64/128`；③ 融合间接 Gather 与 Dual-Tile 纯 FP32 SwiGLU（`kernel_grouped_gemm_swiglu`，消除 `Xp` 与 `gate_up` 两趟大激活 HBM 往返）；
+  - 独占 **RTX 4090（SM89）× `OLMoE-1B-7B-0924`（BF16, 16 层）** 五路 × 两轮正反交错终榜（`docs/evidence/w8_4090/FINAL_W8_SUMMARY.md`）：
+    - **`BI=0`（常规）**：`early_full` Decode 打平 `vanilla`（`B1 -0.27%` / `B8 -2.21%`），**Prefill 反超 `+14.36%`**（`26,513 vs 23,185 tok/s`），单层相对 FP64 精度 `9/9` 优于 `vanilla` 与 `HF BF16`；
+    - **`BI=1`（`VLLM_BATCH_INVARIANT=1` + `VLLM_USE_BREAKABLE_CUDAGRAPH=1`）**：`512/512` 响应 token 严格 `0.0` 跨批零漂移下，**Decode B1 反超官方 BI `+23.37%`、B8 反超 `+48.85%`**（`182.6 / 667.9` vs `148.0 / 448.7 tok/s`），BI Prefill 基本持平（`-1.54%`，含慢样本不剔除）；
+    - **7B 训推一致性对照**：单层同源 `9/9` 严格 `0.0`；全 16 层 512 位置双侧同源较常规降低均值 `|Δlogp| -16.11%`、`|r-1| -15.94%`、KL `-6.98%`，并通过 Attention 对照（仅换 `sdpa/eager` 均值 `0.0195`）与跨层路由翻转（`4.70%`）定量给出边界归因（见 `docs/experiments.md` §5、`docs/vllm_integration.md` §4.4）；
+  - 全仓单元测试：**`372 passed`**。
+- **下一步（W9）**：冻结单条扩展分支（同机双卡 EP=2 / 单卡执行模式扩展）。
 
 ## 环境
 
@@ -25,7 +32,7 @@ source .venv/bin/activate
 ```
 
 - 开发/调试机（A40）：Python `3.12.13` · PyTorch `2.13.0+cu129` · Triton `3.7.1` · vLLM `0.31.0`（见 `docs/env.md`）
-- 正式计时独占窗口（RTX 4090）：Python `3.12.3` · PyTorch `2.8.0+cu128` · Triton `3.4.0`
+- 正式计时独占窗口（RTX 4090）：W4/W6 为 PyTorch `2.8.0+cu128` · Triton `3.4.0`；W8 为 PyTorch `2.13.0+cu130` · Triton `3.7.1` · vLLM `0.31.0`
 
 ## 目录结构
 
