@@ -2,7 +2,7 @@
 
 面向 MoE 训推的重排、确定性合并与分组矩阵乘（Triton）算子优化项目。
 
-## 当前进度（截至 W8，2026-12-21）
+## 当前进度（截至 W9，2026-12-26）
 
 - **W1（完成）**：PyTorch 独立参考（`MoEReference` / `ExpertsMLP` / `naive_combine` / `layout_combine`）、手算用例、确定性契约与 vLLM `0.31.0` + `OLMoE-1B-7B-0924` 接入侦察（见 `docs/access.md`、`docs/source_map.md`）。
 - **W2–W3（完成）**：全 GPU 零 D2H 数据组织流水线 `build_gpu_layout` / `organize_tokens`（`count` → `scan_align` → `build_perm` → `permute_rows`），`16/64` 对齐与 `block_to_expert` 布局契约（见 `docs/layout_contract.md`）。
@@ -22,7 +22,13 @@
     - **`BI=1`（`VLLM_BATCH_INVARIANT=1` + `VLLM_USE_BREAKABLE_CUDAGRAPH=1`）**：`512/512` 响应 token 严格 `0.0` 跨批零漂移下，**Decode B1 反超官方 BI `+23.37%`、B8 反超 `+48.85%`**（`182.6 / 667.9` vs `148.0 / 448.7 tok/s`），BI Prefill 基本持平（`-1.54%`，含慢样本不剔除）；
     - **7B 训推一致性对照**：单层同源 `9/9` 严格 `0.0`；全 16 层 512 位置双侧同源较常规降低均值 `|Δlogp| -16.11%`、`|r-1| -15.94%`、KL `-6.98%`，并通过 Attention 对照（仅换 `sdpa/eager` 均值 `0.0195`）与跨层路由翻转（`4.70%`）定量给出边界归因（见 `docs/experiments.md` §5、`docs/vllm_integration.md` §4.4）；
   - 全仓单元测试：**`372 passed`**。
-- **下一步（W9）**：冻结单条扩展分支（同机双卡 EP=2 / 单卡执行模式扩展）。
+- **W9（完成）**：
+  - 手写同机双卡 **EP=2 变长 NCCL All-to-All 自动求导原语**（`distributed/ep_comm.py`）、**Per-Rank Token 去重 Dispatch 与远端预归约 Combine**（`distributed/ep_comm_dedup.py`）、**简化版 EPLB**（`distributed/eplb.py`：热专家冗余副本贪心 + LPT 均衡装箱 + 确定性轮询重映射）及支持四路通信（`slot / dedup / prereduce / ag_rs`）的 **EP MoE 层**（`adapters/ep_moe_layer.py`，复用 W8 融合 Triton 算子与可导反向），全部 20 项双卡测试通过（含空卡零死锁、跨卡梯度归约、冗余副本训练梯度合并）；
+  - 独占 **2× RTX 4090（同 NUMA `PHB`，NCCL 单向实测 `9.34 GB/s`）× OLMoE 真实规格（`E=64, K=8, H=2048, I=1024`, BF16）** 完整实测（`docs/evidence/w9_ep2/bench_ep2_4090.json`）：
+    - **四路通信权衡（含 vLLM `AG+RS` 基线）**：`Route B (dedup)` 在 `T=4096` 将跨卡流量降 `-37.3%`（Dispatch 单阶段 **`3.61×`**，总耗时 **`1.36×`**，拐点精确落在 `T=512`）且保持与单卡及 EPLB 迁移 **`0.0` 逐比特一致**；`Route C (prereduce)` 与 `Route D (ag_rs)` 均省 `-75.0%` 流量（`T=4096` 提速 `1.80× / 2.08×`，`ag_rs` 零元数据 D2H 省 `1.08 ms`），但均付出 **`36.1%` BF16 比特翻转**代价；
+    - **EPLB 偏斜负载均衡**：OLMoE `K=8` Zipf（`alpha=1.2`）将双卡负载不均度从 `1.72×` 压至 **`1.00×`**，`T=2048` 端到端提速 **`1.19× (dedup, 0.0 一致) / 1.27× (prereduce) / 1.33× (ag_rs)`**；单极热专家（`K=2`）下纯 LPT 卡死 `1.38×`（`1.00×` 零收益），加 8 冗余副本压至 `1.04×` 反超纯 LPT `1.06×`（仍 `0.0` 一致）；
+    - **训练前反向**：`T=512` 下 `Route B (dedup)` 凭 Dispatch 前反向双向 4× 压缩较 `Route A (slot)` 提速 **`1.16×`**（`6.91 → 5.97 ms`）（见 `docs/experiments.md` §6）。
+- **下一步（W10）**：全仓复现校验、总报告与面试材料收口。
 
 ## 环境
 
