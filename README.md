@@ -1,101 +1,172 @@
-# AI_infra_2
+# AI_Infra_2 — Deterministic MoE Triton Kernels, vLLM Integration & Dual-GPU EP/EPLB
 
-面向 MoE 训推的重排、确定性合并与分组矩阵乘（Triton）算子优化项目。
+> 面向大模型 MoE 训推的**确定性 Triton 融合算子库**、**vLLM 0.31 零侵入推理改造**，以及**双卡 EP=2 四路通信权衡与简化版 EPLB 实验框架**。
 
-## 当前进度（截至 W9，2026-12-26）
+![PyTorch](https://img.shields.io/badge/PyTorch-2.13-ee4c2c)
+![Triton](https://img.shields.io/badge/Triton-3.7-00a8e8)
+![vLLM](https://img.shields.io/badge/vLLM-0.31.0-1b365d)
+![Tests](https://img.shields.io/badge/Tests-372%20Unit%20%2B%2020%20EP%3D2%20Passed-2ea44f)
+![Hardware](https://img.shields.io/badge/Benchmarked-RTX%204090%20%2F%202x%20RTX%204090-76b900)
 
-- **W1（完成）**：PyTorch 独立参考（`MoEReference` / `ExpertsMLP` / `naive_combine` / `layout_combine`）、手算用例、确定性契约与 vLLM `0.31.0` + `OLMoE-1B-7B-0924` 接入侦察（见 `docs/access.md`、`docs/source_map.md`）。
-- **W2–W3（完成）**：全 GPU 零 D2H 数据组织流水线 `build_gpu_layout` / `organize_tokens`（`count` → `scan_align` → `build_perm` → `permute_rows`），`16/64` 对齐与 `block_to_expert` 布局契约（见 `docs/layout_contract.md`）。
-- **W4（完成）**：确定性加权合并 kernel（无原子、固定 K 升序 FP32 累加、batch invariance 位级验证）与 4090 首轮优化对比（见 `docs/determinism.md`、`docs/experiments.md`）。
-- **W5（完成）**：`combine_backward`、`permute_backward` 及自定义 `CombineFunction` / `PermuteFunction` 接入 PyTorch Autograd，支持选择性求导与 FP32/BF16 对账（见 `docs/backward.md`）。
-- **W6（完成）**：
-  - 训练 Adapter（`compute_aux_loss`、`TritonMoELayer`、`RefMoELayer`）与 4 层小型 MoE 语言模型 `TinyMoELM`，完成 FP32/BF16 单步对账、连续训练与三源差异归因（见 `docs/training.md` §1–§5）；
-  - 手写零 D2H、无原子确定性 **Triton Grouped GEMM**（`ops/triton/grouped_gemm.py` 正反向 + Autograd，盘活 W3 `block_to_expert`），在独占 **RTX 4090** 上实现 **1.77× 端到端训练步加速**（`cuda_kernels -74.6%`、`d2h_copies: 4→0`、`aten::mm: 614→38`），并标定大尺寸 `H=1024` 交叉边界（见 `docs/training.md` §6、`docs/experiments.md` §4）。
-- **W7（完成）**：
-  - 零侵入接入 **`vLLM 0.31.0` × `allenai/OLMoE-1B-7B-0924`（7B，16 层，E=64, K=8）**，同一套可逆双模块 Hook 同时支持 **路径 A2（`mode="fast"`：`DeterministicCombineTritonExperts`）** 与 **路径 B（`mode="full"`：`CustomFullTritonExperts` 全链路自研重排 + 分组 GEMM + 确定性合并 + Ping-Pong Workspace）**；
-  - 完成热路径 `d2h=0 / h2d=0 / memsets=0` 清零与 vLLM `topk_ids=-1` 哨兵契约适配，打通 `enforce_eager=True` 与 **`enforce_eager=False`（`torch.compile + CUDA Graph` 原地 Decode 重放）** 三路端到端验证，`fast` 与 `full` 全程位级一致（`72/72 tokens`, `max_lp_diff = 0.000e+00`），并彻底结案 W1 `16 vs 12` 悬念（见 `docs/vllm_integration.md`、`docs/access.md`）；
-  - 全仓单元测试：**`372 passed`**。
-- **W8（完成）**：
-  - 完成推理路径三阶段核心优化（`16 → 8 → 6` kernel/层）：① 紧致上界 `min(E, T*K)` + 零 `memset` 静态 3-Kernel Layout（`StaticLayoutWorkspace`，`FillFunctor 7→0`）；② 移除 Triton `: int` 标量类型注解恢复 `const_1 / div16` 特化与 `cp.async` 多级流水线（`regs=255 spill → 0`）、统一归约维 `BLOCK_K=64`（保 Batch Invariance）+ 2D L2 Swizzling + 自适应并行维 `BLOCK_M=16/32/64/128`；③ 融合间接 Gather 与 Dual-Tile 纯 FP32 SwiGLU（`kernel_grouped_gemm_swiglu`，消除 `Xp` 与 `gate_up` 两趟大激活 HBM 往返）；
-  - 独占 **RTX 4090（SM89）× `OLMoE-1B-7B-0924`（BF16, 16 层）** 五路 × 两轮正反交错终榜（`docs/evidence/w8_4090/FINAL_W8_SUMMARY.md`）：
-    - **`BI=0`（常规）**：`early_full` Decode 打平 `vanilla`（`B1 -0.27%` / `B8 -2.21%`），**Prefill 反超 `+14.36%`**（`26,513 vs 23,185 tok/s`），单层相对 FP64 精度 `9/9` 优于 `vanilla` 与 `HF BF16`；
-    - **`BI=1`（`VLLM_BATCH_INVARIANT=1` + `VLLM_USE_BREAKABLE_CUDAGRAPH=1`）**：`512/512` 响应 token 严格 `0.0` 跨批零漂移下，**Decode B1 反超官方 BI `+23.37%`、B8 反超 `+48.85%`**（`182.6 / 667.9` vs `148.0 / 448.7 tok/s`），BI Prefill 基本持平（`-1.54%`，含慢样本不剔除）；
-    - **7B 训推一致性对照**：单层同源 `9/9` 严格 `0.0`；全 16 层 512 位置双侧同源较常规降低均值 `|Δlogp| -16.11%`、`|r-1| -15.94%`、KL `-6.98%`，并通过 Attention 对照（仅换 `sdpa/eager` 均值 `0.0195`）与跨层路由翻转（`4.70%`）定量给出边界归因（见 `docs/experiments.md` §5、`docs/vllm_integration.md` §4.4）；
-  - 全仓单元测试：**`372 passed`**。
-- **W9（完成）**：
-  - 手写同机双卡 **EP=2 变长 NCCL All-to-All 自动求导原语**（`distributed/ep_comm.py`）、**Per-Rank Token 去重 Dispatch 与远端预归约 Combine**（`distributed/ep_comm_dedup.py`）、**简化版 EPLB**（`distributed/eplb.py`：热专家冗余副本贪心 + LPT 均衡装箱 + 确定性轮询重映射）及支持四路通信（`slot / dedup / prereduce / ag_rs`）的 **EP MoE 层**（`adapters/ep_moe_layer.py`，复用 W8 融合 Triton 算子与可导反向），全部 20 项双卡测试通过（含空卡零死锁、跨卡梯度归约、冗余副本训练梯度合并）；
-  - 独占 **2× RTX 4090（同 NUMA `PHB`，NCCL 单向实测 `9.34 GB/s`）× OLMoE 真实规格（`E=64, K=8, H=2048, I=1024`, BF16）** 完整实测（`docs/evidence/w9_ep2/bench_ep2_4090.json`）：
-    - **四路通信权衡（含 vLLM `AG+RS` 基线）**：`Route B (dedup)` 在 `T=4096` 将跨卡流量降 `-37.3%`（Dispatch 单阶段 **`3.61×`**，总耗时 **`1.36×`**，拐点精确落在 `T=512`）且保持与单卡及 EPLB 迁移 **`0.0` 逐比特一致**；`Route C (prereduce)` 与 `Route D (ag_rs)` 均省 `-75.0%` 流量（`T=4096` 提速 `1.80× / 2.08×`，`ag_rs` 零元数据 D2H 省 `1.08 ms`），但均付出 **`36.1%` BF16 比特翻转**代价；
-    - **EPLB 偏斜负载均衡**：OLMoE `K=8` Zipf（`alpha=1.2`）将双卡负载不均度从 `1.72×` 压至 **`1.00×`**，`T=2048` 端到端提速 **`1.19× (dedup, 0.0 一致) / 1.27× (prereduce) / 1.33× (ag_rs)`**；单极热专家（`K=2`）下纯 LPT 卡死 `1.38×`（`1.00×` 零收益），加 8 冗余副本压至 `1.04×` 反超纯 LPT `1.06×`（仍 `0.0` 一致）；
-    - **训练前反向**：`T=512` 下 `Route B (dedup)` 凭 Dispatch 前反向双向 4× 压缩较 `Route A (slot)` 提速 **`1.16×`**（`6.91 → 5.97 ms`）（见 `docs/experiments.md` §6）。
-- **下一步（W10）**：全仓复现校验、总报告与面试材料收口。
+---
 
-## 环境
+## Key Results at a Glance
 
-```bash
-cd /home/hejiarui/AI_infra_2
-source .venv/bin/activate
-```
+### 1. Single-GPU vLLM 0.31 × `OLMoE-1B-7B`（独占 RTX 4090，BF16，16 层）
 
-- 开发/调试机（A40）：Python `3.12.13` · PyTorch `2.13.0+cu129` · Triton `3.7.1` · vLLM `0.31.0`（见 `docs/env.md`）
-- 正式计时独占窗口（RTX 4090）：W4/W6 为 PyTorch `2.8.0+cu128` · Triton `3.4.0`；W8 为 PyTorch `2.13.0+cu130` · Triton `3.7.1` · vLLM `0.31.0`
+> 原始正反交错基准与归因证据见 [`docs/evidence/w8_4090/FINAL_W8_SUMMARY.md`](docs/evidence/w8_4090/FINAL_W8_SUMMARY.md)。
 
-## 目录结构
+| 场景 / 口径 | Baseline（vLLM 0.31） | Ours（6-Kernel 融合 + 确定性归约） | 对比变化 | 确定性 / 精度 |
+| --- | ---: | ---: | ---: | --- |
+| **常规 Prefill（BI=0, B4）** | `23,185 tok/s` | **`26,513 tok/s`** | **`+14.36%`** | 单层相对 FP64 精度 `9/9` 优于原生与 HF BF16 |
+| **常规 Decode（BI=0, B1 / B8）** | `223.6 / 828.6 tok/s` | `223.0 / 810.3 tok/s` | `-0.27% / -2.21%` | 贴近 4090 显存带宽墙，基本持平 |
+| **批不变 Decode（BI=1, B1）** | `148.0 tok/s` | **`182.6 tok/s`** | **`+23.37%`** | `512/512` token 严格 **`0.0`** 跨批漂移（断点 CUDA Graph） |
+| **批不变 Decode（BI=1, B8）** | `448.7 tok/s` | **`667.9 tok/s`** | **`+48.85%`** | `512/512` token 严格 **`0.0`** 跨批漂移 |
+| **7B 训推一致性（16 层 512 位置）** | 常规均值 `\|Δlogp\| = 0.0179` | 同源 MoE **`0.0150`** | **`-16.11%`** | 单层同源 `9/9` 严格 **`0.0`**；残余由非 MoE 层主导 |
+
+*诚实边界：BI=1 模式下非 MoE 层（Attention / Linear）仍带来 18%–19% 整机吞吐税，BI Prefill 与官方持平（`-1.54%`）。*
+
+### 2. Dual-GPU EP=2 四路通信权衡与 EPLB（独占 2× RTX 4090 PCIe PHB，OLMoE 规格 `E=64, K=8, H=2048, I=1024`）
+
+> 硬件独立 NCCL `all_to_all_single` 实测单向跨卡带宽 **`9.34 GB/s`**（`algbw 18.67 GB/s`）；完整 JSON 证据见 [`docs/evidence/w9_ep2/bench_ep2_4090.json`](docs/evidence/w9_ep2/bench_ep2_4090.json)。
+
+| 通信范式（`T=4096/rank`, `2T=8192`） | 跨卡字节 / 卡 | `meta` | `dispatch` | `compute` | `combine` | **总延迟** | vs `slot` | 与单卡 / 迁移一致性 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| **Route A (`slot`)**：槽位级变长 A2A | `127.6 MiB` | `0.57 ms` | `7.60 ms` | `3.54 ms` | `7.56 ms` | `19.28 ms` | `1.00×` | **`0.0` 逐比特一致** |
+| **Route B (`dedup`)**：Per-Rank Token 去重 | **`79.9 MiB` (-37.3%)** | `1.00 ms` | **`2.10 ms` (3.61×)** | `3.54 ms` | `7.57 ms` | **`14.18 ms`** | **`1.36×`** | **`0.0` 逐比特一致**（含 8 冗余副本） |
+| **Route C (`prereduce`)**：去重 + 远端预归约 | `31.9 MiB` (-75.0%) | `1.10 ms` | `2.10 ms` | `3.55 ms` | `3.96 ms` | `10.71 ms` | `1.80×` | `36.1%` BF16 比特翻转 |
+| **Route D (`ag_rs`)**：复现 vLLM `AG+RS` | `32.0 MiB` (-74.9%) | **`0.02 ms`** | `2.18 ms` | `3.63 ms` | `3.42 ms` | **`9.26 ms`** | **`2.08×`** | `36.1%` BF16 比特翻转 |
+
+- **EPLB 偏斜负载均衡（OLMoE `K=8` Zipf `alpha=1.2`, `T=2048`）**：双卡负载不均度由 **`1.72× → 1.00×`**（拉平 5× 慢卡计算长尾），端到端延迟 **`9.13 → 7.66 ms`（`1.19×`，`dedup` 且开 8 副本仍 `0.0` 一致）**、**`6.51 → 4.88 ms`（`1.33×`，`ag_rs`）**；在极端单热（`K=2`）场景证实纯 LPT 卡死 `1.38×`（零收益），加 8 冗余副本破界至 **`1.04×`** 反超 **`1.06×`**。
+- **训练步前反向（`T=512`, BF16）**：`Route B (dedup)` 凭 Dispatch 前反向双向 4× 压缩将单步由 `6.91` 降至 **`5.97 ms`（`1.16×`）**。
+- *诚实边界：EP=2 为独立 PyTorch/NCCL 实验框架（未接入 vLLM 多卡引擎）；PCIe 带宽墙下通信占比 62%–78%，定位为显存受限场景的跨卡扩展与策略定量对比。*
+
+---
+
+## Architecture & Dataflow
+
+### Single-GPU 6-Kernel Deterministic MoE Pipeline（接入 vLLM 0.31）
 
 ```text
-AI_infra_2/
-├── adapters/
-│   ├── moe_train_layer.py        # W6: compute_aux_loss / TritonMoELayer / GroupedExpertsMLP / RefMoELayer
-│   └── vllm_moe_adapter.py       # W7: vLLM 0.31.0 双路径零侵入 Adapter（fast / full）
-├── models/
-│   └── tiny_moe_lm.py            # TinyMoEConfig / AttentionBlock / TinyMoEBlock / TinyMoELM
-├── ops/triton/
-│   ├── count.py                  # K1: 专家计数（含 -1 哨兵守卫）
-│   ├── scan_align.py             # K2: 对齐 prefix sum 与 block_to_expert
-│   ├── build_perm.py             # K4: GPU 端构建 perm / pos（含 -1 哨兵守卫）
-│   ├── permute.py                # K3: 按 perm 重排行（支持零 H2D tk_pad_tensor 直通）
-│   ├── permute_backward.py       # permute 反向（按 K 升序无原子归约）
-│   ├── permute_autograd.py       # PermuteFunction
-│   ├── pipeline.py               # build_gpu_layout / organize_tokens
-│   ├── combine.py                # 确定性加权合并（combine_tokens_v2 + combine_contiguous）
-│   ├── combine_backward.py       # combine 反向（dZp + da）
-│   ├── combine_autograd.py       # CombineFunction
-│   └── grouped_gemm.py           # Triton Grouped GEMM（fwd/dX 复用 + 无原子 dW + GroupedMMFunction）
-├── reference/                    # 独立 PyTorch 数学参考（forward + backward）
-├── scripts/
-│   ├── train_tiny_moe.py         # W6 L1/L2/L3 训练对账与三源归因脚本
-│   ├── bench_train_step.py       # W6 T4 显存/延迟/Profiler 三层剖析脚本
-│   ├── verify_vllm_olmoe.py      # W7 真实 7B OLMoE 三路 Eager / CUDA Graph 端到端验证脚本
-│   └── ...
-├── tests/                        # 372 项全仓单元测试
-└── docs/
-    ├── access.md / source_map.md # W1 vLLM/OLMoE 接入侦察、源码地图与 W7 悬念结案
-    ├── layout_contract.md        # W3 布局与对齐契约
-    ├── determinism.md            # W4 确定性契约与验证
-    ├── backward.md               # W5 反向推导与 autograd 记录
-    ├── training.md               # W6 训练验证、T4 六阶段演进与 4090 正式实测
-    ├── vllm_integration.md       # W7 vLLM 0.31.0 双路径接入、零拷贝/CUDA Graph 排错与三路实测
-    ├── experiments.md            # 统一实验台账（W4–W6）
-    └── evidence/                 # W7 Eager / Compiled 三路验证 JSON 原始产物
+x [T, H], topk_ids [T, K], topk_weights [T, K]
+  │
+  ├─► StaticLayoutWorkspace (3 Kernels, 0 memset / 0 D2H / 0 H2D)
+  │     K1: count + aligned prefix-sum (1 CTA, compact bound min(E, T*K))
+  │     K2: block_to_expert + padded perm fill
+  │     K3: build perm & pos (with vLLM topk_ids == -1 sentinel guard)
+  │
+  ├─► K4: Fused Indirect-Gather Grouped GEMM1 + Dual-Tile FP32 SwiGLU
+  │     • Reads x directly via perm (eliminates Xp HBM round-trip)
+  │     • Computes gate/up dual tiles in FP32 registers (eliminates gate_up [M_cap, 2I] HBM round-trip)
+  │     • Fixed BLOCK_K=64 (Batch-Invariant) + 2D L2 Swizzling + Adaptive BLOCK_M
+  │
+  ├─► K5: Grouped GEMM2 (Fixed BLOCK_K=64 + 2D L2 Swizzling)
+  │
+  └─► K6: Deterministic Weighted Combine (No atomics, fixed k=0..K-1 FP32 accumulation)
+        └─► Zero-invasive reversible Hook into vLLM 0.31 ModularFusedMoE (fast / full, CUDA Graph safe)
 ```
 
-## 常用命令
+### Dual-GPU EP=2 Four-Way Comm & EPLB Prototype
+
+```text
+logical_topk_ids [T, K]
+  │  (Optional EPLB offline plan: Greedy Hot-Expert Replication + LPT Balanced Packing)
+  ├─► remap_logical_to_physical (GPU zero-loop tok_idx % logcnt) ──► physical_topk_ids [T, K]
+  │
+  ├─► Route A (slot)      : Slot A2A ──► Local 6-Kernel MoE ──► Slot A2A ──► Deterministic Combine (0.0 parity)
+  ├─► Route B (dedup)     : Per-Rank Token Dedup A2A (-75% Dispatch) ──► Local MoE ──► Slot A2A + Combine (0.0 parity)
+  ├─► Route C (prereduce) : Per-Rank Token Dedup A2A ──► Local MoE ──► Remote FP32 Pre-Reduce + Dedup A2A (36.1% flip)
+  └─► Route D (ag_rs)     : AllGather (0 meta D2H) ──► Local Mask + MoE ──► ReduceScatter (vLLM baseline, 36.1% flip)
+```
+
+---
+
+## Core Design Decisions & Trade-offs
+
+1. **零批不变税（Zero Batch-Invariance Tax）**：官方 `VLLM_BATCH_INVARIANT=1` 锁死极小分块导致 MoE 单层掉速 65%–72%。本实现将**归约维固定为 `BLOCK_K=64`**（保证张量核累加序与 batch size 无关），同时让**并行维 `BLOCK_M` 随负载自适应分档**，配合无原子固定 `k=0..K-1` FP32 归约，在严格 `0.0` 跨批漂移下释放大块并行度。
+2. **PTX/IR 驱动的 6-Kernel 融合**：通过查看 Triton 编译期寄存器与 IR，定位到 `: int` 标量类型注解阻断了常量特化与 `cp.async` 多级流水线（引发 `regs=255` 溢出）；修复后溢出归零，再通过间接 Gather + Dual-Tile FP32 SwiGLU（`BI = BN/2` 控制寄存器预算）直接省去 `Xp` 与 `gate_up` 两趟共计 **268 MB**（`T=2048`）激活 HBM 往返。
+3. **多卡带宽与确定性的帕累托权衡**：四阶段拆解表明，在 `EP=2` 下 `AG+RS` 较去重预归约快 `1.45 ms`，其中 `1.08 ms` 来自零变长元数据 A2A / `.tolist()` 同步，但 `AG+RS` 跨卡流量 $O(EP\cdot T)$ 随卡数线性膨胀且与预归约一样触发 `36.1%` BF16 比特翻转；在 RL 训推一致与跨卡迁移零漂移约束下，**`Route B (dedup)` 是唯一帕累托最优**（`T=512` 跨过 `+0.48 ms` 元数据拐点后全面反超 `slot`）。
+4. **EPLB 迁移与冗余副本边界**：多热点 Zipf 负载下纯 LPT 迁移即可将不均度压至 `1.00×`（零显存增量）；但面对单个专家承载超 `1/EP` 流量的单热场景，纯 LPT 触及理论下界（`1.38×`），必须通过热专家冗余复制（权重显存 `+12.5%`）跨卡分摊，且训练反向需按 `phy2log` 将物理副本梯度 `all_reduce` 合并回逻辑专家。
+
+---
+
+## Repository Layout
+
+```text
+AI_Infra_2/
+├── ops/triton/                 # 核心 Triton 算子（零 D2H 静态 Layout、融合 SwiGLU Grouped GEMM、确定性 Combine 及 Autograd 反向）
+│   ├── pipeline.py             # StaticLayoutWorkspace + 3-Kernel build_gpu_layout_fast
+│   ├── grouped_gemm.py         # kernel_grouped_gemm_fwd / kernel_grouped_gemm_swiglu / kernel_grouped_gemm_dw
+│   ├── combine.py              # 无原子确定性加权归约（combine_tokens_v2 / combine_contiguous）
+│   └── ...                     # permute / scan_align / build_perm / autograd bridges
+├── adapters/
+│   ├── vllm_moe_adapter.py     # vLLM 0.31.0 零侵入可逆 Hook（fast / full 双路径，支持 CUDA Graph）
+│   ├── ep_moe_layer.py         # 双卡 EP=2 MoE 层（统一支持 slot / dedup / prereduce / ag_rs 四路与训推双路径）
+│   └── moe_train_layer.py      # 单卡训练 Adapter 与辅助负载均衡损失
+├── distributed/
+│   ├── ep_comm.py              # Route A: 变长 NCCL All-to-All 自动求导原语（空卡零死锁）
+│   ├── ep_comm_dedup.py        # Route B/C: GPU 向量化 Per-Rank Token 去重 Dispatch 与远端预归约 Combine
+│   └── eplb.py                 # 简化版 EPLB（热专家冗余复制 + LPT 均衡装箱 + GPU 轮询重映射）
+├── reference/                  # 独立 PyTorch 数学参考（与被测算子不共用索引逻辑，防同错）
+├── scripts/                    # 端到端验证与基准脚本（verify_vllm_olmoe.py, bench_w8_inference.py, bench_ep2.py 等）
+├── tests/                      # 372 项单卡回归测试 + 4 套 20 项双卡分布式测试
+└── docs/
+    ├── experiments.md          # 完整分阶段实验台账与硬件口径记录
+    ├── vllm_integration.md     # vLLM 0.31 接入架构、CUDA Graph / 零拷贝排错与 7B 实测
+    ├── layout_contract.md      # GPU 布局对齐、确定性与反向推导契约
+    └── evidence/
+        ├── w8_4090/            # RTX 4090 × OLMoE-1B-7B 终榜与训推一致性原始 JSON
+        └── w9_ep2/             # 2× RTX 4090 EP=2 四路通信与 EPLB 原始 JSON
+```
+
+---
+
+## Quickstart & Reproducibility
+
+### Prerequisites
+
+- Python `3.12+` · PyTorch `2.8+`（测试于 `2.13.0`）· Triton `3.4+`（测试于 `3.7.1`）· NVIDIA Ampere / Ada GPU（Compute Capability ≥ 8.0）
+- 端到端推理验证需 `vllm==0.31.0` 及 `allenai/OLMoE-1B-7B-0924`；双卡 EP=2 与 EPLB 测试仅依赖 PyTorch + Triton + NCCL。
 
 ```bash
-# 全仓回归测试（372 passed）
-.venv/bin/python -m pytest tests/ -q
-
-# W6 训练步三层剖析（Baseline vs Triton Grouped GEMM）
-PYTHONPATH=. .venv/bin/python scripts/bench_train_step.py --amp --tokens 512,2048,4096,8192 --block-size 16
-PYTHONPATH=. .venv/bin/python scripts/bench_train_step.py --amp --grouped-mm --grouped-backend triton --block-size 64 --tokens 512,2048,4096,8192
-
-# W7 真实 7B OLMoE 三路端到端验证（Eager / torch.compile + CUDA Graph）
-PYTHONPATH=. .venv/bin/python scripts/verify_vllm_olmoe.py --all --enforce-eager --out-json docs/evidence/w7_olmoe_3way_eager.json
-VLLM_USE_FLASHINFER_SAMPLER=0 PYTHONPATH=. .venv/bin/python scripts/verify_vllm_olmoe.py --all --no-enforce-eager --out-json docs/evidence/w7_olmoe_3way_compiled.json
+git clone https://github.com/N3rv3rM1nd/AI_Infra_2.git
+cd AI_Infra_2
 ```
 
-## 工程约定
+### 1. Single-GPU Unit & Numerical Parity Tests（372 passed）
 
-- 独立参考实现与被测算子不共用核心索引逻辑，防止同错；
-- MoE 数值对账禁用逐元素 `rtol`，使用条件误差界或参考峰值缩放绝对容差；
-- 共享卡耗时仅标 `[非正式]`，正式加速比均来自独占窗口正反交错实测，且明确区分算子层与框架层归因及适用边界。
+```bash
+PYTHONPATH=. pytest tests/ -q
+```
+
+### 2. Dual-GPU EP=2 & EPLB Tests（20 passed，含空卡零死锁、迁移 `0.0` 一致、副本梯度合并）
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1 PYTHONPATH=. torchrun --master_addr=127.0.0.1 --nproc_per_node=2 tests/test_ep_comm.py
+CUDA_VISIBLE_DEVICES=0,1 PYTHONPATH=. torchrun --master_addr=127.0.0.1 --nproc_per_node=2 tests/test_ep_moe_layer.py
+CUDA_VISIBLE_DEVICES=0,1 PYTHONPATH=. torchrun --master_addr=127.0.0.1 --nproc_per_node=2 tests/test_ep_comm_dedup.py
+CUDA_VISIBLE_DEVICES=0,1 PYTHONPATH=. torchrun --master_addr=127.0.0.1 --nproc_per_node=2 tests/test_eplb.py
+```
+
+### 3. Reproducible Benchmarks
+
+```bash
+# 单卡 vLLM 0.31 × OLMoE-1B-7B 端到端三路验证（CUDA Graph）
+VLLM_USE_FLASHINFER_SAMPLER=0 PYTHONPATH=. python scripts/verify_vllm_olmoe.py --all --no-enforce-eager
+
+# 双卡 EP=2 四路通信权衡 + EPLB 完整基准（Exp 0–3）
+CUDA_VISIBLE_DEVICES=0,1 PYTHONPATH=. torchrun --master_addr=127.0.0.1 --nproc_per_node=2 \
+    scripts/bench_ep2.py --out docs/evidence/w9_ep2/bench_ep2_4090.json
+```
+
+---
+
+## Documentation & Evidence Index
+
+| 文档 / 证据 | 内容 |
+| --- | --- |
+| [`docs/evidence/w8_4090/FINAL_W8_SUMMARY.md`](docs/evidence/w8_4090/FINAL_W8_SUMMARY.md) | 独占 RTX 4090 × `OLMoE-1B-7B` 五路两轮正反交错终榜与训推一致性完整报告 |
+| [`docs/evidence/w9_ep2/bench_ep2_4090.json`](docs/evidence/w9_ep2/bench_ep2_4090.json) | 独占 2× RTX 4090 NCCL 带宽、四路通信四阶段拆解、EPLB 与训练步原始 JSON |
+| [`docs/experiments.md`](docs/experiments.md) | 全周期实验台账（算子演化、端到端吞吐、训推归因、双卡 EP/EPLB） |
+| [`docs/vllm_integration.md`](docs/vllm_integration.md) | vLLM 0.31 双路径零侵入接入、D2H/H2D 清零与 CUDA Graph 排错记录 |
+| [`docs/layout_contract.md`](docs/layout_contract.md) · [`docs/determinism.md`](docs/determinism.md) · [`docs/backward.md`](docs/backward.md) | 布局对齐契约、批不变确定性判据与 Autograd 反向推导 |
